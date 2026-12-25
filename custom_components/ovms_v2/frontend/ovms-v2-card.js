@@ -20,7 +20,7 @@
       addPhoto: "Fahrzeugfoto in den Karteneinstellungen auswählen",
       badPhoto: "Fahrzeugfoto konnte nicht geladen werden",
       noDevice: "Bitte in den Karteneinstellungen ein OVMS-V2-Fahrzeug auswählen.",
-      soc: "Akkustand", device: "Fahrzeug", name: "Name (optional)", image: "Fahrzeugfoto",
+      soc: "Akkustand", device: "Fahrzeug", name: "Name (optional)", image: "Fahrzeugfoto", image_helper: "Bild hochladen, aus den Medien wählen oder einen Pfad wie /local/smart.jpg eingeben",
       image_fit: "Bildausschnitt", cover: "Foto füllt die Breite", contain: "Ganzes Bild (freigestelltes Fahrzeug)",
       show_climate: "Vorklimatisierung anzeigen", show_tyres: "Reifendruck anzeigen", show_place: "Standort anzeigen",
     },
@@ -40,7 +40,7 @@
       addPhoto: "Choose a vehicle photo in the card settings",
       badPhoto: "The vehicle photo could not be loaded",
       noDevice: "Choose an OVMS V2 vehicle in the card settings.",
-      soc: "Battery level", device: "Vehicle", name: "Name (optional)", image: "Vehicle photo",
+      soc: "Battery level", device: "Vehicle", name: "Name (optional)", image: "Vehicle photo", image_helper: "Upload an image, pick one from media or enter a path such as /local/car.jpg",
       image_fit: "Image crop", cover: "Photo fills the width", contain: "Whole image (cut-out vehicle)",
       show_climate: "Show preconditioning", show_tyres: "Show tyre pressure", show_place: "Show location",
     },
@@ -174,7 +174,7 @@
   class OvmsV2Card extends HTMLElement {
     static getStubConfig(hass) {
       const entity = Object.values(hass?.entities || {}).find((e) => e.platform === PLATFORM && e.device_id);
-      return { device: entity?.device_id || "" };
+      return { device: entity?.device_id || "", image_fit: "cover" };
     }
 
     static getConfigForm() {
@@ -183,7 +183,8 @@
         schema: [
           { name: "device", required: true, selector: { device: { integration: PLATFORM } } },
           { name: "name", selector: { text: {} } },
-          { name: "image", selector: { image: {} } },
+          // Gleiches Feld wie in der Bildkarte von Home Assistant
+          { name: "image", selector: { media: { accept: ["image/*"], clearable: true, image_upload: true, hide_content_type: true, content_id_helper: t.image_helper } } },
           { name: "image_fit", default: "cover", selector: { select: { mode: "dropdown", options: [
             { value: "cover", label: t.cover }, { value: "contain", label: t.contain }] } } },
           { name: "show_climate", default: true, selector: { boolean: {} } },
@@ -223,7 +224,7 @@
         const entityId = this._ids?.[el.dataset.info];
         if (entityId) this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } }));
       }));
-      this._$("img").addEventListener("error", () => { this._photoError = photoUrl(this._config.image); this._render(); });
+      this._$("img").addEventListener("error", () => { this._photoError = this._$("img").getAttribute("src"); this._render(); });
       for (const minutes of [5, 10, 15]) {
         const button = document.createElement("button");
         button.dataset.minutes = minutes;
@@ -240,6 +241,18 @@
           this._ids[entity.translation_key] = entity.entity_id;
         }
       }
+    }
+
+    /* Bilder aus der Medienbibliothek brauchen eine signierte Adresse vom Server. */
+    _resolvePhoto(source) {
+      if (!source.startsWith("media-source://")) return source;
+      if (this._media?.source !== source) {
+        const media = (this._media = { source, url: "" });
+        this._hass.callWS({ type: "media_source/resolve_media", media_content_id: source })
+          .then((result) => { media.url = result.url; }, () => { this._photoError = source; })
+          .then(() => this._render());
+      }
+      return this._media.url;
     }
 
     _state(key) {
@@ -309,13 +322,14 @@
       text(".link b", online ? t.online : oneWay ? t.oneWay : t.offline);
       text(".link span", message ? this._ago(message.state) : t.noMessage);
 
-      const image = photoUrl(c.image);
+      const chosen = photoUrl(c.image);
+      const image = this._resolvePhoto(chosen);
       const showPhoto = !!image && this._photoError !== image;
       $(".photo").hidden = !showPhoto; $(".blank").hidden = showPhoto;
       $(".photo").classList.toggle("contain", c.image_fit === "contain");
       if (showPhoto && $("img").getAttribute("src") !== image) { $("img").src = image; }
       $("img").alt = $("h2").textContent;
-      text(".blank p", image ? t.badPhoto : t.addPhoto);
+      text(".blank p", this._photoError && this._photoError === (image || chosen) ? t.badPhoto : chosen ? "" : t.addPhoto);
 
       const soc = this._num("soc");
       const width = Math.max(0, Math.min(100, soc ?? 0));
