@@ -213,10 +213,10 @@
       "message": "Es läuft bereits ein Befehl. Bitte kurz warten."
     },
     "vehicle_offline": {
-      "message": "Der Server hat gerade keine steuerbare Verbindung zum Fahrzeug. Der Befehl wurde nicht gesendet."
+      "message": "Das Fahrzeug hat sich länger nicht gemeldet. Der Befehl wurde nicht gesendet."
     },
     "command_failed": {
-      "message": "Das Modul hat den Befehl nicht bestätigt: {error}"
+      "message": "Keine Bestätigung vom Modul: {error}. Bei schwachem Empfang kann der Befehl trotzdem ausgeführt worden sein."
     },
     "server_error": {
       "message": "Befehl nicht gesendet: {error}"

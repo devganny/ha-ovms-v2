@@ -30,6 +30,7 @@ async def async_get_config_entry_diagnostics(
         "entry": async_redact_data(dict(entry.data), REDACT),
         "options": dict(entry.options),
         "connected": data.connected,
+        "reporting": data.reporting,
         "values": data.values,
         "tpms": data.tpms,
         "location": async_redact_data(data.location, REDACT),

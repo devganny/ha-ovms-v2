@@ -57,7 +57,7 @@ BINARY_SENSORS: tuple[OvmsBinaryDescription, ...] = (
     OvmsBinaryDescription(
         key="connected",
         device_class=BinarySensorDeviceClass.CONNECTIVITY,
-        value_fn=lambda d: d.connected,
+        value_fn=lambda d: d.reachable,
     ),
     OvmsBinaryDescription(
         key="reporting",

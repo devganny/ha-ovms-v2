@@ -5,7 +5,7 @@
 
   const TEXT = {
     de: {
-      online: "Verbunden", offline: "Offline", oneWay: "Sendet Daten, nicht steuerbar", noMessage: "noch keine Meldung",
+      online: "Verbunden", offline: "Offline", noMessage: "noch keine Meldung",
       range: "Reichweite", odometer: "Kilometerstand", battery12: "12-V-Batterie",
       ambient: "Außentemperatur", batteryTemp: "Akkutemperatur", parking: "Parkdauer", days: "Tage", place: "Standort", tyres: "Reifendruck",
       home: "Zuhause", away: "Unterwegs", noPlace: "Unbekannt", oldPlace: "ohne GPS, evtl. veraltet",
@@ -16,7 +16,6 @@
       started: (m) => `Vorklimatisierung gestartet, ${m} Minuten.`,
       failed: "Nicht gestartet:", lowSoc: `Erst ab ${MIN_CLIMATE_SOC} % Akkustand möglich.`,
       offlineClimate: "Erst möglich, wenn das Fahrzeug wieder verbunden ist.",
-      oneWayClimate: "Das Fahrzeug sendet Daten, nimmt aber gerade keine Befehle an.",
       addPhoto: "Fahrzeugfoto in den Karteneinstellungen auswählen",
       badPhoto: "Fahrzeugfoto konnte nicht geladen werden",
       noDevice: "Bitte in den Karteneinstellungen ein OVMS-V2-Fahrzeug auswählen.",
@@ -25,7 +24,7 @@
       show_climate: "Vorklimatisierung anzeigen", show_tyres: "Reifendruck anzeigen", show_place: "Standort anzeigen", show_map: "Karte mit Koordinaten anzeigen", reported: "gemeldet",
     },
     en: {
-      online: "Connected", offline: "Offline", oneWay: "Sending data, no control", noMessage: "no message yet",
+      online: "Connected", offline: "Offline", noMessage: "no message yet",
       range: "Range", odometer: "Odometer", battery12: "12 V battery",
       ambient: "Outside", batteryTemp: "Battery temperature", parking: "Parked for", days: "days", place: "Location", tyres: "Tyre pressure",
       home: "Home", away: "Away", noPlace: "Unknown", oldPlace: "no GPS, may be outdated",
@@ -36,7 +35,6 @@
       started: (m) => `Preconditioning started, ${m} minutes.`,
       failed: "Not started:", lowSoc: `Needs at least ${MIN_CLIMATE_SOC} % charge.`,
       offlineClimate: "Available once the vehicle is connected again.",
-      oneWayClimate: "The vehicle sends data but does not accept commands right now.",
       addPhoto: "Choose a vehicle photo in the card settings",
       badPhoto: "The vehicle photo could not be loaded",
       noDevice: "Choose an OVMS V2 vehicle in the card settings.",
@@ -71,7 +69,6 @@
     .link { font-size: 14px; color: var(--soft); }
     .link b { font-weight: 600; color: var(--ok); }
     .off .link b { color: var(--bad); }
-    .oneway .link b { color: var(--warn); }
 
     .photo { position: relative; }
     .photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
@@ -375,16 +372,14 @@
       if (!found) { text(".message", t.noDevice); return; }
 
       const online = this._on("connected");
-      const oneWay = !online && this._on("reporting");
       card.classList.toggle("dark", !!this._hass.themes?.darkMode);
-      card.classList.toggle("off", !online && !oneWay);
-      card.classList.toggle("oneway", oneWay);
-      card.classList.toggle("charging", (online || oneWay) && this._on("charging"));
+      card.classList.toggle("off", !online);
+      card.classList.toggle("charging", online && this._on("charging"));
 
       const device = this._hass.devices?.[c.device];
       text("h2", c.name || device?.name_by_user || device?.name || "OVMS");
       const message = this._state("last_message");
-      text(".link b", online ? t.online : oneWay ? t.oneWay : t.offline);
+      text(".link b", online ? t.online : t.offline);
       text(".link span", message ? this._ago(message.state) : t.noMessage);
 
       const chosen = photoUrl(c.image);
@@ -466,7 +461,7 @@
 
       $(".climate").hidden = !c.show_climate || !this._ids.climate_5;
       text(".climate .title span", t.climate);
-      const blocked = oneWay ? t.oneWayClimate : !online ? t.offlineClimate : soc !== null && soc < MIN_CLIMATE_SOC ? t.lowSoc : "";
+      const blocked = !online ? t.offlineClimate : soc !== null && soc < MIN_CLIMATE_SOC ? t.lowSoc : "";
       for (const button of $(".times").children) {
         const minutes = Number(button.dataset.minutes);
         const label = `${minutes} ${t.minutes}`;

@@ -213,10 +213,10 @@
       "message": "A command is already running. Please wait a moment."
     },
     "vehicle_offline": {
-      "message": "The server has no controllable connection to the vehicle right now. The command was not sent."
+      "message": "The vehicle has not reported for a while. The command was not sent."
     },
     "command_failed": {
-      "message": "The module did not confirm the command: {error}"
+      "message": "No confirmation from the module: {error}. With weak reception the command may still have been carried out."
     },
     "server_error": {
       "message": "Command not sent: {error}"

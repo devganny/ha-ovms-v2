@@ -218,9 +218,9 @@ async def test_keine_position(hass, aioclient_mock, loc):
 async def test_kachel_wird_ausgeliefert(hass, aioclient_mock, hass_client_no_auth):
     server(aioclient_mock)
     await setup(hass)
-    assert "/ovms_v2/ovms-v2-card.js?v=1.5.0" in hass.data["frontend_extra_module_url"]
+    assert "/ovms_v2/ovms-v2-card.js?v=1.5.1" in hass.data["frontend_extra_module_url"]
     client = await hass_client_no_auth()
-    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.5.0")
+    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.5.1")
     assert response.status == 200 and "ovms-v2-card" in await response.text()
 
 
@@ -229,5 +229,12 @@ async def test_sendet_daten_ohne_verbindung(hass, aioclient_mock, freezer, minut
     freezer.move_to(f"2026-12-24 {13 + (25 + minutes) // 60}:{(25 + minutes) % 60:02d}:00+00:00")
     server(aioclient_mock, connected=0)
     await setup(hass)
-    assert state(hass, "binary_sensor", "connected").state == "off"
+    assert state(hass, "binary_sensor", "connected").state == expected
     assert state(hass, "binary_sensor", "reporting").state == expected
+    aioclient_mock.post(COMMAND_URL, text="Homelink #2 activated")
+    if expected == "on":
+        await press(hass)
+    else:
+        with pytest.raises(HomeAssistantError):
+            await press(hass)
+    assert sum(c[0].upper() == "POST" for c in aioclient_mock.mock_calls) == (expected == "on")

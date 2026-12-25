@@ -76,6 +76,15 @@ class OvmsData:
         return last is not None and dt_util.utcnow() - last < REPORTING_LIMIT
 
     @property
+    def reachable(self) -> bool:
+        """Verbunden laut Server oder laut frischer Meldung.
+
+        Der Server meldet v_net_connected=0 auch dann, wenn das Modul verbunden
+        ist und Befehle beantwortet. Allein ist das Feld kein Beleg für offline.
+        """
+        return self.connected or self.reporting
+
+    @property
     def position(self) -> tuple[float, float] | None:
         """Zuletzt gemeldete Koordinaten (Breite, Länge)."""
         try:
@@ -156,7 +165,7 @@ class OvmsCoordinator(DataUpdateCoordinator[OvmsData]):
             )
         async with self._command_lock:
             try:
-                if not await self._is_connected():
+                if not (await self._is_connected() or self.data.reporting):
                     raise HomeAssistantError(
                         translation_domain=DOMAIN, translation_key="vehicle_offline"
                     )
