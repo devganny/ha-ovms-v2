@@ -97,6 +97,30 @@ class OvmsClient:
             raise OvmsConnectionError(f"Unerwartete Antwort für {kind}")
         return result
 
+    async def network(self, vehicle_id: str) -> dict[str, Any]:
+        """Mobilfunkdaten aus der letzten Firmware-Meldung (Typ F) des Moduls.
+
+        Die Meldung enthält auch die Fahrgestellnummer; sie wird hier verworfen.
+        """
+        result = await self._get("protocol", vehicle_id)
+        if not isinstance(result, list):
+            raise OvmsConnectionError("Unerwartete Antwort für protocol")
+        for row in result:
+            if not isinstance(row, dict) or row.get("m_code") != "F":
+                continue
+            if row.get("m_paranoid") not in (None, 0, "0"):
+                break
+            fields = str(row.get("m_msg") or "").split(",")
+            fields += [""] * (11 - len(fields))
+            return {
+                "csq": fields[2].strip(),
+                "provider": fields[5].strip(),
+                "mode": fields[9].strip(),
+                "type": fields[10].strip(),
+                "m_msgtime_f": row.get("m_msgtime"),
+            }
+        return {}
+
     async def command(
         self, vehicle_id: str, vehicle_password: str, command: str, expect: str
     ) -> str:

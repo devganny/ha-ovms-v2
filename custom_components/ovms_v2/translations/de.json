@@ -148,6 +148,15 @@
       },
       "parking_time": {
         "name": "Parkdauer"
+      },
+      "network_mode": {
+        "name": "Netzart"
+      },
+      "network_provider": {
+        "name": "Netzanbieter"
+      },
+      "signal": {
+        "name": "Signalstärke"
       }
     },
     "binary_sensor": {

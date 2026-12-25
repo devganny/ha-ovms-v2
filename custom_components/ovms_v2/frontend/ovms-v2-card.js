@@ -22,6 +22,13 @@
       soc: "Akkustand", device: "Fahrzeug", name: "Name (optional)", image: "Fahrzeugfoto", image_helper: "Bild hochladen, aus den Medien wählen oder einen Pfad wie /local/smart.jpg eingeben",
       image_fit: "Bildausschnitt", cover: "Foto füllt die Breite", contain: "Ganzes Bild (freigestelltes Fahrzeug)",
       show_climate: "Vorklimatisierung anzeigen", show_tyres: "Reifendruck anzeigen", show_place: "Standort anzeigen", show_map: "Karte mit Koordinaten anzeigen", reported: "gemeldet",
+      show_connection: "Verbindung im Detail anzeigen", link: "Verbindung", network: "Mobilfunk", lost: "Server nicht erreichbar", module: "Fahrzeug", server: "Dexters Server",
+      lastData: "Letzte Daten vom Fahrzeug", today: "heute", yesterday: "gestern", clock: (d, c) => `${d}, ${c} Uhr`,
+      signal: ["kein Signal", "schwach", "ausreichend", "gut", "sehr gut"], last: "zuletzt",
+      sayServer: "Home Assistant erreicht Dexters Server nicht.", sayOffline: "Das Modul meldet sich nicht. Angezeigt wird der letzte bekannte Stand.",
+      saySlow: (n) => `Nur ${n}. Antworten können zu lange dauern, App und Klimabefehle dann scheitern.`,
+      sayWeak: "Schwaches Signal, die Verbindung kann abreißen.", sayGood: "Bereit für App und Vorklimatisierung.", sayPlain: "Das Modul meldet sich regelmäßig.",
+      day: "Letzte 24 Stunden", now: "jetzt", ago24: "vor 24 h", noRecord: "keine Aufzeichnung",
     },
     en: {
       online: "Connected", offline: "Offline", noMessage: "no message yet",
@@ -41,6 +48,13 @@
       soc: "Battery level", device: "Vehicle", name: "Name (optional)", image: "Vehicle photo", image_helper: "Upload an image, pick one from media or enter a path such as /local/car.jpg",
       image_fit: "Image crop", cover: "Photo fills the width", contain: "Whole image (cut-out vehicle)",
       show_climate: "Show preconditioning", show_tyres: "Show tyre pressure", show_place: "Show location", show_map: "Show map with coordinates", reported: "reported",
+      show_connection: "Show connection details", link: "Connection", network: "Mobile network", lost: "Server unreachable", module: "Vehicle", server: "Dexter's server",
+      lastData: "Last data from vehicle", today: "today", yesterday: "yesterday", clock: (d, c) => `${d}, ${c}`,
+      signal: ["no signal", "weak", "fair", "good", "very good"], last: "last seen",
+      sayServer: "Home Assistant cannot reach Dexter's server.", sayOffline: "The module is not reporting. Showing the last known state.",
+      saySlow: (n) => `${n} only. Replies may take too long for the app and climate commands.`,
+      sayWeak: "Weak signal, the connection may drop.", sayGood: "Ready for app and preconditioning.", sayPlain: "The module is reporting regularly.",
+      day: "Last 24 hours", now: "now", ago24: "24 h ago", noRecord: "not recorded",
     },
   };
   const words = (hass) => TEXT[String(hass?.locale?.language || hass?.language || "de").startsWith("de") ? "de" : "en"];
@@ -110,6 +124,7 @@
     ha-icon[icon="mdi:lock"] { --gap: 2; }
     ha-icon[icon="mdi:lock-open-variant"] { --gap: 2; }
     ha-icon[icon="mdi:fan"] { --gap: 2; }
+    ha-icon[icon="mdi:access-point-network"] { --gap: 1; }
     ha-icon[icon="mdi:tire"] { --gap: 2; }
     ha-icon[icon="mdi:ev-plug-type2"] { --gap: 3; }
     ha-icon[icon="mdi:car-key"] { --gap: 0; }
@@ -136,6 +151,36 @@
       --ha-card-border-width: 0; --ha-card-border-radius: 0; --ha-card-box-shadow: none; }
     .map:empty { display: none; }
     .coords { font-size: 13px; color: var(--soft); padding: 6px 0 0; }
+
+    .conn { border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0 16px; }
+    .conn .title { font-size: 15px; font-weight: 500; display: flex; align-items: baseline; gap: 10px; }
+    /* Strecke vom Fahrzeug über den Server bis Home Assistant */
+    .path { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; margin-top: 12px; }
+    .node { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; }
+    .node ha-icon { --size: 24px; top: 0; color: var(--ink); }
+    .hop { height: 0; border-top: 3px solid var(--c); }
+    .hop.cut { border-top-style: dashed; }
+    .hop.none, .node.none { --c: color-mix(in srgb, var(--ink) 30%, transparent); }
+    .good { --c: var(--ok); } .fair { --c: var(--warn); } .cut { --c: var(--bad); }
+    .ends { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 13px; color: var(--soft); }
+    .ends span { flex: 1; } .ends span:nth-child(2) { text-align: center; } .ends span:nth-child(3) { text-align: right; }
+    .detail { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 14px; }
+    .detail button { min-width: 0; }
+    .net { display: flex; align-items: center; gap: 12px; }
+    .bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; flex: none; }
+    .bars i { width: 5px; background: color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 1px; }
+    .bars i:nth-child(1) { height: 6px; } .bars i:nth-child(2) { height: 11px; } .bars i:nth-child(3) { height: 16px; } .bars i:nth-child(4) { height: 24px; }
+    .bars i.on { background: var(--c); }
+    .sub { display: block; font-size: 13px; color: var(--soft); }
+    .say { margin: 12px 0 0; font-size: 14px; }
+    .day { margin-top: 14px; }
+    .strip { display: flex; height: 12px; margin-top: 5px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+    .strip i { background: var(--c); min-width: 1px; }
+    .strip i.none { --c: transparent; }
+    .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--soft); margin-top: 3px; }
+    .key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--soft); margin-top: 4px; }
+    .key span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; background: var(--c); }
+    .key .none { --c: color-mix(in srgb, var(--ink) 18%, transparent); }
 
     .climate { border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0 16px; }
     .climate .row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
@@ -195,6 +240,18 @@
       <div class="tyres"><span class="name"><ha-icon icon="mdi:tire"></ha-icon><span class="label"></span></span><div class="axles">${TOP}
         <button data-info="tyre_fl"></button><button data-info="tyre_fr"></button>
         <button data-info="tyre_rl"></button><button data-info="tyre_rr"></button></div></div>
+      <div class="conn">
+        <span class="title"><ha-icon icon="mdi:access-point-network"></ha-icon><span></span></span>
+        <div class="path" aria-hidden="true"><span class="node car"><ha-icon icon="mdi:car-side"></ha-icon></span><span class="hop hop-a"></span>
+          <span class="node srv"><ha-icon icon="mdi:server"></ha-icon></span><span class="hop hop-b"></span><span class="node good"><ha-icon icon="mdi:home-assistant"></ha-icon></span></div>
+        <div class="ends"><span></span><span></span><span>Home Assistant</span></div>
+        <div class="detail">
+          <button class="net" data-info="network_mode"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="text"><span class="label"></span><span class="value"></span><span class="sub"></span></span></button>
+          <button class="last" data-info="last_message"><span class="label"></span><span class="value"></span><span class="sub"></span></button>
+        </div>
+        <p class="say"></p>
+        <div class="day"><span class="label"></span><div class="strip" role="img"></div><div class="axis"><span></span><span></span></div><div class="key"></div></div>
+      </div>
       <div class="climate"><div class="row"><span class="title"><ha-icon icon="mdi:fan"></ha-icon><span></span></span><div class="times"></div></div>
         <p class="note" role="status"></p></div>
     </div></ha-card>`;
@@ -215,6 +272,7 @@
           { name: "image", selector: { media: { accept: ["image/*"], clearable: true, image_upload: true, hide_content_type: true, content_id_helper: t.image_helper } } },
           { name: "image_fit", default: "cover", selector: { select: { mode: "dropdown", options: [
             { value: "cover", label: t.cover }, { value: "contain", label: t.contain }] } } },
+          { name: "show_connection", default: true, selector: { boolean: {} } },
           { name: "show_climate", default: true, selector: { boolean: {} } },
           { name: "show_tyres", default: true, selector: { boolean: {} } },
           { name: "show_place", default: true, selector: { boolean: {} } },
@@ -226,7 +284,7 @@
 
     setConfig(config) {
       if (!config || typeof config !== "object") throw new Error("Invalid configuration");
-      this._config = { image_fit: "cover", show_climate: true, show_tyres: true, show_place: true, show_map: true, ...config };
+      this._config = { image_fit: "cover", show_climate: true, show_tyres: true, show_place: true, show_map: true, show_connection: true, ...config };
       this._ids = null;
       this._render();
     }
@@ -243,7 +301,7 @@
 
     connectedCallback() { this._timer = setInterval(() => this._render(), 30000); this._render(); }
     disconnectedCallback() { clearInterval(this._timer); }
-    getCardSize() { return this._config?.show_map ? 12 : 8; }
+    getCardSize() { return 8 + (this._config?.show_map ? 4 : 0) + (this._config?.show_connection ? 4 : 0); }
     getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
 
     _build() {
@@ -330,6 +388,97 @@
       }
     }
 
+    /* 0 bis 4 Balken; LTE und GSM melden dieselbe Skala (CSQ). */
+    _bars() {
+      const dbm = this._num("signal");
+      return dbm === null ? null : dbm >= -73 ? 4 : dbm >= -83 ? 3 : dbm >= -93 ? 2 : 1;
+    }
+    _grade(mode) { return !mode ? "good" : /^(LTE|WLAN|5G|NR)/.test(mode) ? "good" : "fair"; }
+
+    _clock(iso) {
+      const t = words(this._hass), date = new Date(iso), lang = this._hass.locale?.language || "de";
+      const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+      const days = Math.ceil((midnight - date) / 864e5);
+      const day = days <= 0 ? t.today : days === 1 ? t.yesterday : date.toLocaleDateString(lang, { day: "numeric", month: "short" });
+      const hour12 = { 12: true, 24: false }[this._hass.locale?.time_format];
+      return t.clock(day, date.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12 }));
+    }
+
+    /* Netzverlauf der letzten 24 Stunden aus der Aufzeichnung von Home Assistant. */
+    async _loadDay() {
+      const ids = [this._ids.network_mode, this._ids.connected].filter(Boolean);
+      const key = ids.join() + this._hass.states[ids[0]]?.last_changed + this._hass.states[ids[1]]?.last_changed;
+      if (!ids.length || !this._hass.callWS || (this._day?.key === key && Date.now() - this._day.at < 600000)) return;
+      const day = (this._day = { key, at: Date.now(), parts: this._day?.parts || [] });
+      const end = Date.now(), start = end - 864e5;
+      try {
+        const result = await this._hass.callWS({ type: "history/history_during_period", start_time: new Date(start).toISOString(),
+          end_time: new Date(end).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true });
+        if (this._day !== day) return;
+        const rows = (id) => (result[id] || []).map((r) => [Math.max(start, (r.lc ?? r.lu) * 1000), r.s]);
+        const modes = rows(this._ids.network_mode), links = rows(this._ids.connected);
+        const at = (list, time) => list.filter(([from]) => from <= time).pop()?.[1];
+        const known = (v) => (v && !["unknown", "unavailable"].includes(v) ? v : "");
+        const cuts = [...new Set([start, ...modes.map((r) => r[0]), ...links.map((r) => r[0]), end])].sort((a, b) => a - b);
+        day.parts = [];
+        cuts.slice(0, -1).forEach((from, i) => {
+          const link = known(at(links, from)), mode = known(at(modes, from));
+          const name = !link ? "" : link === "off" ? "off" : mode || "on";
+          const last = day.parts[day.parts.length - 1];
+          if (last?.name === name) last.length += cuts[i + 1] - from;
+          else day.parts.push({ name, length: cuts[i + 1] - from });
+        });
+      } catch (err) {
+        console.warn("OVMS-Kachel: Verlauf nicht verfügbar", err);
+      }
+      this._render();
+    }
+
+    _connection(online, t) {
+      const $ = this._$, text = (s, v) => { const el = $(s); if (el.textContent !== v) el.textContent = v; };
+      const shown = this._config.show_connection;
+      $(".conn").hidden = !shown;
+      if (!shown) return;
+      // Ohne Antwort des Servers sind alle Entitäten "nicht verfügbar".
+      const server = this._hass.states[this._ids.connected]?.state !== "unavailable";
+      const mode = this._state("network_mode")?.state || "", bars = this._bars();
+      const weak = bars !== null && bars < 2;
+      const grade = !server ? "none" : !online ? "cut" : this._grade(mode) === "fair" || weak ? "fair" : "good";
+      text(".conn .title span", t.link);
+      $(".car").className = `node car ${grade}`; $(".hop-a").className = `hop hop-a ${grade}`;
+      $(".srv").className = `node srv ${server ? "good" : "cut"}`; $(".hop-b").className = `hop hop-b ${server ? "good" : "cut"}`;
+      text(".ends span:nth-child(1)", t.module); text(".ends span:nth-child(2)", t.server);
+
+      const provider = this._state("network_provider")?.state;
+      $(".net").hidden = !mode && bars === null;
+      $(".net").className = `net ${grade}`;
+      text(".net .label", provider || t.network); text(".net .value", mode || "–");
+      text(".net .sub", [online ? "" : t.last, bars === null ? "" : `${this._shown("signal", 0)}, ${t.signal[bars]}`].filter(Boolean).join(" "));
+      [...$(".bars").children].forEach((el, i) => el.classList.toggle("on", online && i < (bars || 0)));
+      $(".bars").hidden = bars === null;
+
+      const message = this._state("last_message");
+      text(".last .label", t.lastData);
+      text(".last .value", message ? this._clock(message.state) : server ? t.noMessage : "–");
+      text(".last .sub", message ? this._ago(message.state) : "");
+      text(".say", !server ? t.sayServer : !online ? t.sayOffline : this._grade(mode) === "fair" ? t.saySlow(mode) : weak ? t.sayWeak : mode ? t.sayGood : t.sayPlain);
+
+      this._loadDay();
+      const parts = this._day?.parts || [], used = parts.some((p) => p.name);
+      $(".day").hidden = !used;
+      if (!used) return;
+      const kind = (name) => (!name ? "none" : name === "off" ? "cut" : this._grade(name === "on" ? "" : name));
+      const label = (name) => (!name ? t.noRecord : name === "off" ? t.offline : name === "on" ? t.online : name);
+      const span = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
+      text(".day .label", t.day); text(".axis span:first-child", t.ago24); text(".axis span:last-child", t.now);
+      $(".strip").replaceChildren(...parts.map((p) => { const el = document.createElement("i"); el.className = kind(p.name); el.style.flex = `${p.length} 0 0`; el.title = `${label(p.name)}, ${span(p.length)}`; return el; }));
+      const sums = {};
+      for (const p of parts) sums[p.name] = (sums[p.name] || 0) + p.length;
+      const lines = Object.entries(sums).sort((a, b) => !a[0] - !b[0] || b[1] - a[1]);
+      $(".key").replaceChildren(...lines.map(([name, ms]) => { const el = document.createElement("span"); el.className = kind(name); el.textContent = `${label(name)} ${span(ms)}`; return el; }));
+      $(".strip").setAttribute("aria-label", `${t.day}: ${lines.map(([name, ms]) => `${label(name)} ${span(ms)}`).join(", ")}`);
+    }
+
     _parked() {
       const value = this._num("parking_time");
       if (value === null) return "–";
@@ -379,8 +528,9 @@
       const device = this._hass.devices?.[c.device];
       text("h2", c.name || device?.name_by_user || device?.name || "OVMS");
       const message = this._state("last_message");
-      text(".link b", online ? t.online : t.offline);
-      text(".link span", message ? this._ago(message.state) : t.noMessage);
+      const lost = this._hass.states[this._ids.connected]?.state === "unavailable";
+      text(".link b", lost ? t.lost : online ? t.online : t.offline);
+      text(".link span", message ? this._ago(message.state) : lost ? "" : t.noMessage);
 
       const chosen = photoUrl(c.image);
       const image = this._resolvePhoto(chosen);
@@ -459,6 +609,8 @@
         text(`[data-info=tyre_${w}]`, this._shown(`tyre_${w}`, unit === "bar" ? 1 : 0));
       });
 
+      this._connection(online, t);
+
       $(".climate").hidden = !c.show_climate || !this._ids.climate_5;
       text(".climate .title span", t.climate);
       const blocked = !online ? t.offlineClimate : soc !== null && soc < MIN_CLIMATE_SOC ? t.lowSoc : "";
@@ -479,6 +631,6 @@
     customElements.define("ovms-v2-card", OvmsV2Card);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: "ovms-v2-card", name: "OVMS Fahrzeug", preview: true,
-      description: "Fahrzeugfoto, Akkustand, Reichweite, Standort und Vorklimatisierung" });
+      description: "Fahrzeugfoto, Akkustand, Reichweite, Standort, Verbindung und Vorklimatisierung" });
   }
 })();

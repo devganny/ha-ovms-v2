@@ -48,6 +48,12 @@
       },
       "parking_time": {
         "default": "mdi:parking"
+      },
+      "network_mode": {
+        "default": "mdi:signal-variant"
+      },
+      "network_provider": {
+        "default": "mdi:radio-tower"
       }
     },
     "binary_sensor": {

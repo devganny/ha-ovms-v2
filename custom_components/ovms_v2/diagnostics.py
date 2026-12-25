@@ -18,6 +18,7 @@ REDACT = {
     CONF_VEHICLE_PASSWORD,
     "latitude",
     "longitude",
+    "provider",  # kann der Name des eigenen WLANs sein
 }
 
 
@@ -34,4 +35,5 @@ async def async_get_config_entry_diagnostics(
         "values": data.values,
         "tpms": data.tpms,
         "location": async_redact_data(data.location, REDACT),
+        "network": async_redact_data(data.network, REDACT),
     }

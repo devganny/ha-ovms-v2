@@ -50,10 +50,17 @@ Alternativ in YAML, mit einem Foto aus `/config/www/pictures/Cars/`:
     device: <Geräte-ID>
     image: /local/pictures/Cars/smart.png
     image_fit: contain      # cover = Foto füllt die Breite
+    show_connection: true
     show_climate: true
     show_tyres: true
     show_place: true
     show_map: true
+
+Der Abschnitt "Verbindung" zeigt den Weg vom Fahrzeug über den Server bis Home Assistant, Netzart, Anbieter
+und Signalstärke, den Zeitpunkt der letzten Daten und den Netzverlauf der letzten 24 Stunden. Netzart und
+Signal sendet das Modul nur bei Änderungen. Der Verlauf stammt aus der Aufzeichnung von Home Assistant und
+beginnt daher erst mit der Installation. Ältere Modul-Firmware unterscheidet WLAN nicht von Mobilfunk; im
+WLAN kann dann weiter die Netzart des Modems stehen.
 
 Die Landkarte ist die von Home Assistant. Ihre Kartenbilder lädt der Browser aus dem Internet; mit
 `show_map: false` lässt sie sich abschalten.

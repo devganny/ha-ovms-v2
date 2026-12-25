@@ -6,6 +6,7 @@ import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import logging
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -53,6 +54,7 @@ class OvmsData:
     values: dict[str, Any] = field(default_factory=dict)
     tpms: dict[str, Any] = field(default_factory=dict)
     location: dict[str, Any] = field(default_factory=dict)
+    network: dict[str, Any] = field(default_factory=dict)
 
     @property
     def miles(self) -> bool:
@@ -83,6 +85,30 @@ class OvmsData:
         ist und Befehle beantwortet. Allein ist das Feld kein Beleg für offline.
         """
         return self.connected or self.reporting
+
+    @property
+    def network_mode(self) -> str | None:
+        """Netzart, z. B. LTE oder GSM; WLAN nur, wenn das Modul es meldet."""
+        if self.network.get("type", "").lower() == "wifi":
+            return "WLAN"
+        # Das Modul sendet zum Beispiel "LTE;Online"
+        mode = re.split(r"[;,]", self.network.get("mode", ""))[0].strip().upper()
+        return mode or None
+
+    @property
+    def network_provider(self) -> str | None:
+        """Mobilfunkanbieter oder Name des WLANs."""
+        return self.network.get("provider") or None
+
+    @property
+    def signal(self) -> int | None:
+        """Signalstärke in dBm. Gesendet wird der CSQ-Wert (1 bis 31)."""
+        try:
+            csq = int(self.network["csq"])
+        except (KeyError, ValueError):
+            return None
+        # 0 sendet das Modul auch für "unbekannt", 99 ist laut GSM-Norm unbekannt.
+        return 2 * csq - 113 if 0 < csq <= 31 else None
 
     @property
     def position(self) -> tuple[float, float] | None:
@@ -134,8 +160,10 @@ class OvmsCoordinator(DataUpdateCoordinator[OvmsData]):
         raise OvmsError(f"Fahrzeug {self.vehicle_id} ist im Konto nicht vorhanden")
 
     async def _optional(self, kind: str, previous: dict[str, Any]) -> dict[str, Any]:
-        """Reifen und Position dürfen fehlen, ohne alles andere zu blockieren."""
+        """Reifen, Position und Netz dürfen fehlen, ohne alles andere zu blockieren."""
         try:
+            if kind == "network":
+                return await self.client.network(self.vehicle_id)
             return await self.client.record(kind, self.vehicle_id)
         except OvmsAuthError:
             raise
@@ -151,11 +179,12 @@ class OvmsCoordinator(DataUpdateCoordinator[OvmsData]):
             values |= await self.client.record("status", self.vehicle_id)
             tpms = await self._optional("tpms", previous.tpms)
             location = await self._optional("location", previous.location)
+            network = await self._optional("network", previous.network)
         except OvmsAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except OvmsError as err:
             raise UpdateFailed(str(err)) from err
-        return OvmsData(connected, values, tpms, location)
+        return OvmsData(connected, values, tpms, location, network)
 
     async def async_send_command(self, command: str, expect: str) -> None:
         """Befehl genau einmal senden, nie automatisch wiederholen."""

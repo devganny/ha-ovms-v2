@@ -17,6 +17,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     DEGREE,
     PERCENTAGE,
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
@@ -277,6 +278,24 @@ SENSORS: tuple[OvmsSensorDescription, ...] = (
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: d.last_message,
+    ),
+    OvmsSensorDescription(
+        key="network_mode",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.network_mode,
+    ),
+    OvmsSensorDescription(
+        key="network_provider",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.network_provider,
+    ),
+    OvmsSensorDescription(
+        key="signal",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.signal,
     ),
 )
 

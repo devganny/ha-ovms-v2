@@ -148,6 +148,15 @@
       },
       "parking_time": {
         "name": "Parking time"
+      },
+      "network_mode": {
+        "name": "Network type"
+      },
+      "network_provider": {
+        "name": "Network provider"
+      },
+      "signal": {
+        "name": "Signal strength"
       }
     },
     "binary_sensor": {

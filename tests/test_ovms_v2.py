@@ -32,7 +32,7 @@ def _enable(enable_custom_integrations):
 
 def server(mock, connected=1, status=200, **over):
     data = {"vehicles": [{"id": "Anderes", "v_net_connected": 0}, {"id": VID, "v_net_connected": connected}],
-            f"status/{VID}": STATUS, f"charge/{VID}": CHARGE, f"tpms/{VID}": TPMS, f"location/{VID}": LOC} | over
+            f"status/{VID}": STATUS, f"charge/{VID}": CHARGE, f"tpms/{VID}": TPMS, f"location/{VID}": LOC, f"protocol/{VID}": []} | over
     q = {"username": USER, "password": PW}
     for path, body in data.items():
         if isinstance(body, int):
@@ -218,9 +218,9 @@ async def test_keine_position(hass, aioclient_mock, loc):
 async def test_kachel_wird_ausgeliefert(hass, aioclient_mock, hass_client_no_auth):
     server(aioclient_mock)
     await setup(hass)
-    assert "/ovms_v2/ovms-v2-card.js?v=1.5.1" in hass.data["frontend_extra_module_url"]
+    assert "/ovms_v2/ovms-v2-card.js?v=1.6.0" in hass.data["frontend_extra_module_url"]
     client = await hass_client_no_auth()
-    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.5.1")
+    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.6.0")
     assert response.status == 200 and "ovms-v2-card" in await response.text()
 
 
@@ -238,3 +238,28 @@ async def test_sendet_daten_ohne_verbindung(hass, aioclient_mock, freezer, minut
         with pytest.raises(HomeAssistantError):
             await press(hass)
     assert sum(c[0].upper() == "POST" for c in aioclient_mock.mock_calls) == (expected == "on")
+
+
+def firmware(csq="11", mode="LTE;Online", tail="", **over):
+    msg = f"3.3.006,WGEHEIM0000000001,{csq},1,SQ,Telekom.de,-1,-1,Hardware,{mode}{tail}"
+    return [{"m_code": "S", "m_msg": "1,2", "m_paranoid": 0, "m_msgtime": T},
+            {"m_code": "F", "m_msg": msg, "m_paranoid": 0, "m_msgtime": T} | over]
+
+
+@pytest.mark.parametrize(("body", "expected"), [
+    (firmware(), ("LTE", "Telekom.de", "-91")),
+    (firmware("7", "GSM;Online"), ("GSM", "Telekom.de", "-99")),
+    (firmware("0", ""), ("unknown", "Telekom.de", "unknown")),
+    (firmware("99", tail=",wifi"), ("WLAN", "Telekom.de", "unknown")),
+    (firmware(m_paranoid=1), ("unknown",) * 3),
+    ([{"m_code": "F", "m_msg": None, "m_paranoid": 0}], ("unknown",) * 3),
+    ([], ("unknown",) * 3), ({}, ("unknown",) * 3), (404, ("unknown",) * 3),
+])
+async def test_netz(hass, aioclient_mock, body, expected):
+    server(aioclient_mock, **{f"protocol/{VID}": body})
+    e = await setup(hass)
+    assert e.state is ConfigEntryState.LOADED
+    assert float(state(hass, "sensor", "soc").state) == 66
+    assert tuple(state(hass, "sensor", k).state for k in ("network_mode", "network_provider", "signal")) == expected
+    diagnose = str(await async_get_config_entry_diagnostics(hass, e))
+    assert "WGEHEIM" not in diagnose and "Telekom" not in diagnose
