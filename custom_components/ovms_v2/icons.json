@@ -65,6 +65,12 @@
       },
       "handbrake": {
         "default": "mdi:car-brake-parking"
+      },
+      "reporting": {
+        "default": "mdi:upload-off",
+        "state": {
+          "on": "mdi:upload"
+        }
       }
     },
     "button": {

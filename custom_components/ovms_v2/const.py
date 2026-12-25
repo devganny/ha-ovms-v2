@@ -18,4 +18,6 @@ COMMAND_URL = "https://dexters-web.de/api/ovms/cmd"
 REQUEST_TIMEOUT = 30
 # Das Modul versucht bis zu 15 s lang, die Klimatisierung zu starten.
 COMMAND_TIMEOUT = 60
+# Im Ruhezustand sendet das Modul alle 10 Minuten. Zwei Meldungen dürfen fehlen.
+REPORTING_LIMIT = timedelta(minutes=25)
 REFRESH_AFTER_COMMAND = timedelta(seconds=30)

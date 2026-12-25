@@ -186,6 +186,9 @@
       },
       "handbrake": {
         "name": "Handbrake"
+      },
+      "reporting": {
+        "name": "Sending data"
       }
     },
     "button": {
@@ -210,7 +213,7 @@
       "message": "A command is already running. Please wait a moment."
     },
     "vehicle_offline": {
-      "message": "The vehicle is not connected to the server. The command was not sent."
+      "message": "The server has no controllable connection to the vehicle right now. The command was not sent."
     },
     "command_failed": {
       "message": "The module did not confirm the command: {error}"

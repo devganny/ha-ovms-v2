@@ -30,8 +30,9 @@ Integrationen auch. Sie sind damit auch in Backups enthalten.
 
 - Abgefragt wird alle 5 Minuten der letzte Stand auf dem Server (einstellbar, 1 bis 60 Minuten).
   Das Fahrzeug wird dabei nicht kontaktiert.
-- Ist das Fahrzeug offline, bleiben die letzten Werte stehen. "Verbindung" und "Letzte Meldung" zeigen,
-  wie aktuell sie sind.
+- Ist das Fahrzeug offline, bleiben die letzten Werte stehen. "Letzte Meldung" zeigt, wie alt sie sind.
+- "Verbindung" sagt, ob der Server Befehle zustellen kann. "Sendet Daten" ist an, wenn die letzte Meldung
+  jünger als 25 Minuten ist. Beides kann voneinander abweichen.
 - Position: "Standort" für die Karte sowie "Breitengrad" und "Längengrad" als Sensoren. Ohne
   "GPS-Empfang" sendet das Modul womöglich die letzte bekannte Position weiter. "Letzte Positionsmeldung"
   nennt nur den Zeitpunkt der Meldung, nicht den der Ortung.

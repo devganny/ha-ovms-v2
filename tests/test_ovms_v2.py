@@ -218,7 +218,16 @@ async def test_keine_position(hass, aioclient_mock, loc):
 async def test_kachel_wird_ausgeliefert(hass, aioclient_mock, hass_client_no_auth):
     server(aioclient_mock)
     await setup(hass)
-    assert "/ovms_v2/ovms-v2-card.js?v=1.3.0" in hass.data["frontend_extra_module_url"]
+    assert "/ovms_v2/ovms-v2-card.js?v=1.3.1" in hass.data["frontend_extra_module_url"]
     client = await hass_client_no_auth()
-    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.3.0")
+    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.3.1")
     assert response.status == 200 and "ovms-v2-card" in await response.text()
+
+
+@pytest.mark.parametrize(("minutes", "expected"), [(10, "on"), (24, "on"), (40, "off")])
+async def test_sendet_daten_ohne_verbindung(hass, aioclient_mock, freezer, minutes, expected):
+    freezer.move_to(f"2026-12-24 {13 + (25 + minutes) // 60}:{(25 + minutes) % 60:02d}:00+00:00")
+    server(aioclient_mock, connected=0)
+    await setup(hass)
+    assert state(hass, "binary_sensor", "connected").state == "off"
+    assert state(hass, "binary_sensor", "reporting").state == expected

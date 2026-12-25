@@ -60,6 +60,10 @@ BINARY_SENSORS: tuple[OvmsBinaryDescription, ...] = (
         value_fn=lambda d: d.connected,
     ),
     OvmsBinaryDescription(
+        key="reporting",
+        value_fn=lambda d: d.reporting,
+    ),
+    OvmsBinaryDescription(
         key="charging",
         device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
         value_fn=flag("charging"),

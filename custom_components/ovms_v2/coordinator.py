@@ -14,6 +14,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import (
     OvmsAuthError,
@@ -27,6 +28,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     REFRESH_AFTER_COMMAND,
+    REPORTING_LIMIT,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -66,6 +68,12 @@ class OvmsData:
             if (time := server_time(self.values.get(key))) is not None
         ]
         return max(times, default=None)
+
+    @property
+    def reporting(self) -> bool:
+        """Es kommen Daten an, auch wenn der Server keine Verbindung führt."""
+        last = self.last_message
+        return last is not None and dt_util.utcnow() - last < REPORTING_LIMIT
 
     @property
     def position(self) -> tuple[float, float] | None:

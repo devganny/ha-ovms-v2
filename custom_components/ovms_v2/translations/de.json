@@ -186,6 +186,9 @@
       },
       "handbrake": {
         "name": "Handbremse"
+      },
+      "reporting": {
+        "name": "Sendet Daten"
       }
     },
     "button": {
@@ -210,7 +213,7 @@
       "message": "Es läuft bereits ein Befehl. Bitte kurz warten."
     },
     "vehicle_offline": {
-      "message": "Das Fahrzeug ist gerade nicht mit dem Server verbunden. Der Befehl wurde nicht gesendet."
+      "message": "Der Server hat gerade keine steuerbare Verbindung zum Fahrzeug. Der Befehl wurde nicht gesendet."
     },
     "command_failed": {
       "message": "Das Modul hat den Befehl nicht bestätigt: {error}"
