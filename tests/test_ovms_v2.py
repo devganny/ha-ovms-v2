@@ -218,10 +218,10 @@ async def test_keine_position(hass, aioclient_mock, loc):
 async def test_kachel_wird_ausgeliefert(hass, aioclient_mock, hass_client_no_auth):
     server(aioclient_mock)
     await setup(hass)
-    assert "/ovms_v2/ovms-v2-card.js?v=1.7.0" in hass.data["frontend_extra_module_url"]
+    assert "/ovms_v2/ovms-v2-card.js?v=1.7.1" in hass.data["frontend_extra_module_url"]
     client = await hass_client_no_auth()
-    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.7.0")
-    assert response.status == 200 and "ovms-v2-overview-card" in await response.text()
+    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.7.1")
+    assert response.status == 200 and "ovms-v2-row-card" in await response.text()
 
 
 @pytest.mark.parametrize(("minutes", "expected"), [(10, "on"), (24, "on"), (40, "off")])

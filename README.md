@@ -68,23 +68,15 @@ Die Landkarte ist die von Home Assistant. Ihre Kartenbilder lädt der Browser au
 Fehlt die Kachel nach der Installation, die Seite ohne Cache neu laden (Mac: Cmd+Shift+R).
 Die 12-V-Spannung wird unter 12,2 V orange und unter 11,8 V rot.
 
-## Kompakte Übersicht
+## Fahrzeugzeile
 
-"OVMS Übersicht" zeigt Raumklima, Regen und die wichtigsten Fahrzeugwerte in zwei Zeilen, gedacht für
-Wandtablets. Außer dem Fahrzeug sind alle Felder optional:
+"OVMS Fahrzeugzeile" zeigt Verbindung, Akkustand, Reichweite und Standort in einer Zeile, gedacht für
+Wandtablets:
 
-    type: custom:ovms-v2-overview-card
+    type: custom:ovms-v2-row-card
     device: <Geräte-ID>
-    room_name: Esszimmer
-    temperature: sensor.esszimmer_temperatur
-    humidity: sensor.esszimmer_luftfeuchtigkeit
-    rain: binary_sensor.regen
-    rain_today: sensor.regen_heute
-    rain_yesterday: sensor.regen_gestern
-    vehicle_path: /lovelace/auto   # Seite beim Antippen des Fahrzeugs
-    hide_offline: false
-
-Der grüne Bereich der Skalen liegt bei 20 bis 23 °C und 40 bis 60 % Luftfeuchte.
+    vehicle_path: /lovelace/auto   # Seite beim Antippen, optional
+    hide_offline: false            # true = Zeile verschwindet, solange das Fahrzeug offline ist
 
 ## Voraussetzungen der Vorklimatisierung
 

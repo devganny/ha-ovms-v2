@@ -14,5 +14,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/devganny/ha-ovms-v2/issues",
   "requirements": [],
-  "version": "1.7.0"
+  "version": "1.7.1"
 }
