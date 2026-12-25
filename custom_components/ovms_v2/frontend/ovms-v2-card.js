@@ -82,7 +82,8 @@
     h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
     .link { font-size: 14px; color: var(--soft); }
     .link b { font-weight: 600; color: var(--ok); }
-    .off .link b { color: var(--bad); }
+    .antenna { height: 15px; width: 20px; margin-right: 7px; vertical-align: baseline; color: var(--ok); }
+    .off .link b, .off .antenna { color: var(--bad); }
 
     .photo { position: relative; }
     .photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
@@ -214,10 +215,14 @@
     <rect x="8" y="3" width="30" height="72" rx="10"/><path d="M13 25q10-6 20 0l-2 8H15zM14 62q9 4 18 0l-1-7H15z"/>
     <g fill="currentColor" stroke="none"><rect x="2" y="12" width="5" height="14" rx="2"/><rect x="39" y="12" width="5" height="14" rx="2"/><rect x="2" y="52" width="5" height="14" rx="2"/><rect x="39" y="52" width="5" height="14" rx="2"/></g></svg>`;
 
+  // Unterkante des Masts liegt auf der Unterkante des Bildes und damit auf der Schriftlinie.
+  const ANTENNA = `<svg class="antenna" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <path d="M12 7v10M7.8 3.2a5.6 5.6 0 0 0 0 7.6M16.2 3.2a5.6 5.6 0 0 1 0 7.6M4.4 1a9 9 0 0 0 0 12M19.6 1a9 9 0 0 1 0 12"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/></svg>`;
+
   const HTML = `<ha-card>
     <div class="message" hidden></div>
     <div class="body">
-      <header><h2></h2><button class="link" data-info="last_message"><b></b> <span></span></button></header>
+      <header><h2></h2><button class="link" data-info="last_message">${ANTENNA}<b></b> <span></span></button></header>
       <div class="photo" hidden><img alt=""></div>
       <div class="blank" hidden>${SIDE}<p></p></div>
       <button class="ground" data-info="soc"><span class="fill"></span><span class="marks"></span></button>
