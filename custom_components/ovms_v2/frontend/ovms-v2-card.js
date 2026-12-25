@@ -22,7 +22,7 @@
       noDevice: "Bitte in den Karteneinstellungen ein OVMS-V2-Fahrzeug auswählen.",
       soc: "Akkustand", device: "Fahrzeug", name: "Name (optional)", image: "Fahrzeugfoto", image_helper: "Bild hochladen, aus den Medien wählen oder einen Pfad wie /local/smart.jpg eingeben",
       image_fit: "Bildausschnitt", cover: "Foto füllt die Breite", contain: "Ganzes Bild (freigestelltes Fahrzeug)",
-      show_climate: "Vorklimatisierung anzeigen", show_tyres: "Reifendruck anzeigen", show_place: "Standort anzeigen",
+      show_climate: "Vorklimatisierung anzeigen", show_tyres: "Reifendruck anzeigen", show_place: "Standort anzeigen", show_map: "Karte mit Koordinaten anzeigen", reported: "gemeldet",
     },
     en: {
       online: "Connected", offline: "Offline", oneWay: "Sending data, no control", noMessage: "no message yet",
@@ -42,7 +42,7 @@
       noDevice: "Choose an OVMS V2 vehicle in the card settings.",
       soc: "Battery level", device: "Vehicle", name: "Name (optional)", image: "Vehicle photo", image_helper: "Upload an image, pick one from media or enter a path such as /local/car.jpg",
       image_fit: "Image crop", cover: "Photo fills the width", contain: "Whole image (cut-out vehicle)",
-      show_climate: "Show preconditioning", show_tyres: "Show tyre pressure", show_place: "Show location",
+      show_climate: "Show preconditioning", show_tyres: "Show tyre pressure", show_place: "Show location", show_map: "Show map with coordinates", reported: "reported",
     },
   };
   const words = (hass) => TEXT[String(hass?.locale?.language || hass?.language || "de").startsWith("de") ? "de" : "en"];
@@ -133,6 +133,13 @@
     .axles button:nth-of-type(odd) { grid-column: 1; text-align: right; }
     .axles button:nth-of-type(even) { grid-column: 3; }
 
+    .where { margin: 0 20px 14px; }
+    /* Eigener Stapel, damit die Karte nie über Menüs der Oberfläche liegt. */
+    .map { isolation: isolate; border-radius: 8px; overflow: hidden; border: 1px solid var(--line);
+      --ha-card-border-width: 0; --ha-card-border-radius: 0; --ha-card-box-shadow: none; }
+    .map:empty { display: none; }
+    .coords { font-size: 13px; color: var(--soft); padding: 6px 0 0; }
+
     .climate { border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0 16px; }
     .climate .row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
     .climate .title { font-size: 15px; font-weight: 500; display: flex; align-items: baseline; gap: 10px; }
@@ -187,6 +194,7 @@
         <button data-info="location"><ha-icon icon="mdi:map-marker"></ha-icon><span class="text"><span class="label"></span><span class="value"></span><span class="hint"></span></span></button>
         <button data-info="parking_time"><ha-icon icon="mdi:parking"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
       </div>
+      <div class="where"><div class="map"></div><button class="coords" data-info="location"></button></div>
       <div class="tyres"><span class="name"><ha-icon icon="mdi:tire"></ha-icon><span class="label"></span></span><div class="axles">${TOP}
         <button data-info="tyre_fl"></button><button data-info="tyre_fr"></button>
         <button data-info="tyre_rl"></button><button data-info="tyre_rr"></button></div></div>
@@ -213,6 +221,7 @@
           { name: "show_climate", default: true, selector: { boolean: {} } },
           { name: "show_tyres", default: true, selector: { boolean: {} } },
           { name: "show_place", default: true, selector: { boolean: {} } },
+          { name: "show_map", default: true, selector: { boolean: {} } },
         ],
         computeLabel: (field) => t[field.name] || field.name,
       };
@@ -220,7 +229,7 @@
 
     setConfig(config) {
       if (!config || typeof config !== "object") throw new Error("Invalid configuration");
-      this._config = { image_fit: "cover", show_climate: true, show_tyres: true, show_place: true, ...config };
+      this._config = { image_fit: "cover", show_climate: true, show_tyres: true, show_place: true, show_map: true, ...config };
       this._ids = null;
       this._render();
     }
@@ -229,6 +238,7 @@
       const old = this._hass;
       this._hass = hass;
       if (!old || old.entities !== hass.entities) this._ids = null;
+      if (this._map?.card) this._map.card.hass = hass;
       const changed = !old || !this._ids || old.locale !== hass.locale || old.themes !== hass.themes ||
         old.devices !== hass.devices || Object.values(this._ids).some((id) => old.states[id] !== hass.states[id]);
       if (changed) this._render();
@@ -236,7 +246,7 @@
 
     connectedCallback() { this._timer = setInterval(() => this._render(), 30000); this._render(); }
     disconnectedCallback() { clearInterval(this._timer); }
-    getCardSize() { return 8; }
+    getCardSize() { return this._config?.show_map ? 12 : 8; }
     getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
 
     _build() {
@@ -300,6 +310,27 @@
       if (seconds > -5400) return rtf.format(Math.round(seconds / 60), "minute");
       if (seconds > -129600) return rtf.format(Math.round(seconds / 3600), "hour");
       return rtf.format(Math.round(seconds / 86400), "day");
+    }
+
+    /* Die Karte von Home Assistant einbetten statt eine eigene mitzubringen. */
+    async _showMap(entity) {
+      const host = this._$(".map");
+      if (this._map?.entity === entity) return;
+      const map = (this._map = { entity });
+      host.replaceChildren();
+      if (!entity || !window.loadCardHelpers) return;
+      try {
+        const helpers = await window.loadCardHelpers();
+        if (this._map !== map) return;
+        map.card = helpers.createCardElement({
+          type: "map", entities: [{ entity, label_mode: "icon" }],
+          default_zoom: 17, aspect_ratio: "2:1", theme_mode: "auto",
+        });
+        map.card.hass = this._hass;
+        host.replaceChildren(map.card);
+      } catch (err) {
+        console.warn("OVMS-Kachel: Karte nicht verfügbar", err);
+      }
     }
 
     _parked() {
@@ -415,6 +446,15 @@
       fact("location", t.place, zone);
       $(".facts [data-info=location]").hidden = !c.show_place;
       text(".hint", located && place.state === "not_home" && !this._on("gps_fix") ? t.oldPlace : "");
+
+      const mapped = c.show_map && located;
+      $(".where").hidden = !mapped;
+      this._showMap(mapped ? this._ids.location : null);
+      if (mapped) {
+        const { latitude, longitude } = place.attributes;
+        const time = this._state("position_time");
+        text(".coords", `${latitude.toFixed(5)}, ${longitude.toFixed(5)}${time ? `, ${t.reported} ${this._ago(time.state)}` : ""}`);
+      }
 
       const wheels = ["fl", "fr", "rl", "rr"];
       $(".tyres").hidden = !c.show_tyres || wheels.every((w) => this._num(`tyre_${w}`) === null);

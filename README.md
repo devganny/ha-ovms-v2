@@ -53,6 +53,10 @@ Alternativ in YAML, mit einem Foto aus `/config/www/pictures/Cars/`:
     show_climate: true
     show_tyres: true
     show_place: true
+    show_map: true
+
+Die Landkarte ist die von Home Assistant. Ihre Kartenbilder lädt der Browser aus dem Internet; mit
+`show_map: false` lässt sie sich abschalten.
 
 Fehlt die Kachel nach der Installation, die Seite ohne Cache neu laden (Mac: Cmd+Shift+R).
 Die 12-V-Spannung wird unter 12,2 V orange und unter 11,8 V rot.
