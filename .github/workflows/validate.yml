@@ -6,8 +6,10 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: home-assistant/actions/hassfest@master
       - uses: hacs/action@main
         with:
           category: integration
+          # Lizenz und Themen zählen nur für die Aufnahme in den öffentlichen Katalog.
+          ignore: license topics
