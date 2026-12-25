@@ -99,12 +99,26 @@
     .state .open { color: var(--warn); font-weight: 600; }
 
     .facts { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); margin: 0 20px; }
-    .facts button { padding: 11px 12px 11px 0; min-width: 0; display: flex; align-items: flex-start; gap: 10px; }
+    .facts button { padding: 8px 12px 10px 0; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
     .text { min-width: 0; }
-    ha-icon { --mdc-icon-size: 22px; width: 22px; height: 22px; flex: none; color: var(--soft); }
-    .facts ha-icon { margin-top: 9px; }
+    /* Unterkante der sichtbaren Form auf der Grundlinie der Überschrift.
+       --gap ist der leere Rand unter der Form im 24er-Raster des Icons. */
+    ha-icon { --size: 22px; --mdc-icon-size: var(--size); width: var(--size); height: var(--size); flex: none; color: var(--soft);
+      contain: layout; position: relative; top: calc(var(--gap, 3) * var(--size) / 24); }
+    ha-icon[icon="mdi:counter"] { --gap: 4; }
+    ha-icon[icon="mdi:car-battery"] { --gap: 4; }
+    ha-icon[icon="mdi:thermometer-lines"] { --gap: 2; }
+    ha-icon[icon="mdi:map-marker"] { --gap: 2; }
+    ha-icon[icon="mdi:parking"] { --gap: 3; }
+    ha-icon[icon="mdi:lock"] { --gap: 2; }
+    ha-icon[icon="mdi:lock-open-variant"] { --gap: 2; }
+    ha-icon[icon="mdi:fan"] { --gap: 2; }
+    ha-icon[icon="mdi:tire"] { --gap: 2; }
+    ha-icon[icon="mdi:ev-plug-type2"] { --gap: 3; }
+    ha-icon[icon="mdi:car-key"] { --gap: 0; }
+    ha-icon[icon="mdi:weather-partly-cloudy"] { --gap: 2; }
     .warn-icon ha-icon { color: var(--warn); } .bad-icon ha-icon { color: var(--bad); }
-    .state ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
+    .state ha-icon { --size: 18px; display: inline-block; margin-right: 6px; vertical-align: baseline; }
     .label { display: block; font-size: 13px; color: var(--soft); }
     .value { display: block; font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
     .value.warn { color: var(--warn); } .value.bad { color: var(--bad); }
@@ -112,6 +126,7 @@
 
     .tyres { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0; }
     .tyres { gap: 10px; }
+    .tyres .name { flex: 1; display: flex; align-items: baseline; gap: 10px; }
     .tyres .label { flex: 1; }
     .axles { display: grid; grid-template-columns: auto 46px auto; gap: 14px 10px; align-items: center; font-size: 15px; font-weight: 500; }
     .axles svg { grid-column: 2; grid-row: 1 / 3; width: 46px; }
@@ -120,7 +135,7 @@
 
     .climate { border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0 16px; }
     .climate .row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
-    .climate .title { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+    .climate .title { font-size: 15px; font-weight: 500; display: flex; align-items: baseline; gap: 10px; }
     .times { display: flex; flex: 1 1 260px; border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); border-radius: 8px; overflow: hidden; }
     .times button { flex: 1; min-width: 64px; min-height: 44px; padding: 0 12px; text-align: center; font-size: 15px; font-weight: 500; }
     .times button + button { border-left: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); }
@@ -172,7 +187,7 @@
         <button data-info="location"><ha-icon icon="mdi:map-marker"></ha-icon><span class="text"><span class="label"></span><span class="value"></span><span class="hint"></span></span></button>
         <button data-info="parking_time"><ha-icon icon="mdi:parking"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
       </div>
-      <div class="tyres"><ha-icon icon="mdi:tire"></ha-icon><span class="label"></span><div class="axles">${TOP}
+      <div class="tyres"><span class="name"><ha-icon icon="mdi:tire"></ha-icon><span class="label"></span></span><div class="axles">${TOP}
         <button data-info="tyre_fl"></button><button data-info="tyre_fr"></button>
         <button data-info="tyre_rl"></button><button data-info="tyre_rr"></button></div></div>
       <div class="climate"><div class="row"><span class="title"><ha-icon icon="mdi:fan"></ha-icon><span></span></span><div class="times"></div></div>
