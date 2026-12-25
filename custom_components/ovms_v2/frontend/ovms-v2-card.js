@@ -22,6 +22,11 @@
       soc: "Akkustand", device: "Fahrzeug", name: "Name (optional)", image: "Fahrzeugfoto", image_helper: "Bild hochladen, aus den Medien wählen oder einen Pfad wie /local/smart.jpg eingeben",
       image_fit: "Bildausschnitt", cover: "Foto füllt die Breite", contain: "Ganzes Bild (freigestelltes Fahrzeug)",
       show_climate: "Vorklimatisierung anzeigen", show_tyres: "Reifendruck anzeigen", show_place: "Standort anzeigen", show_map: "Karte mit Koordinaten anzeigen", reported: "gemeldet",
+      room: "Raum", humidity: "Luftfeuchte", dry: "Trocken", raining: "Es regnet", rainToday: "Heute", rainYesterday: "Gestern",
+      since: (c) => `seit ${c}`, lastPlace: (p) => `Zuletzt ${p}`, chargingWith: (p) => `Lädt mit ${p}`,
+      room_name: "Name des Raums", temperature: "Temperatur", humidity_entity: "Luftfeuchtigkeit", rain: "Regensensor (regnet es gerade?)",
+      rain_today: "Regenmenge heute", rain_yesterday: "Regenmenge gestern", hide_offline: "Fahrzeugzeile ausblenden, wenn offline",
+      vehicle_path: "Seite beim Antippen des Fahrzeugs (z. B. /lovelace/auto)",
       show_connection: "Verbindung im Detail anzeigen", link: "Verbindung", network: "Mobilfunk", lost: "Server nicht erreichbar", module: "Fahrzeug", server: "Dexters Server",
       lastData: "Letzte Daten vom Fahrzeug", today: "heute", yesterday: "gestern", clock: (d, c) => `${d}, ${c} Uhr`,
       signal: ["kein Signal", "schwach", "ausreichend", "gut", "sehr gut"], last: "zuletzt",
@@ -48,6 +53,11 @@
       soc: "Battery level", device: "Vehicle", name: "Name (optional)", image: "Vehicle photo", image_helper: "Upload an image, pick one from media or enter a path such as /local/car.jpg",
       image_fit: "Image crop", cover: "Photo fills the width", contain: "Whole image (cut-out vehicle)",
       show_climate: "Show preconditioning", show_tyres: "Show tyre pressure", show_place: "Show location", show_map: "Show map with coordinates", reported: "reported",
+      room: "Room", humidity: "Humidity", dry: "Dry", raining: "Raining", rainToday: "Today", rainYesterday: "Yesterday",
+      since: (c) => `since ${c}`, lastPlace: (p) => `Last seen: ${p}`, chargingWith: (p) => `Charging at ${p}`,
+      room_name: "Room name", temperature: "Temperature", humidity_entity: "Humidity", rain: "Rain sensor (is it raining?)",
+      rain_today: "Rain today", rain_yesterday: "Rain yesterday", hide_offline: "Hide vehicle row while offline",
+      vehicle_path: "Page to open when tapping the vehicle (e.g. /lovelace/car)",
       show_connection: "Show connection details", link: "Connection", network: "Mobile network", lost: "Server unreachable", module: "Vehicle", server: "Dexter's server",
       lastData: "Last data from vehicle", today: "today", yesterday: "yesterday", clock: (d, c) => `${d}, ${c}`,
       signal: ["no signal", "weak", "fair", "good", "very good"], last: "last seen",
@@ -91,7 +101,7 @@
     .photo.contain img { object-fit: contain; object-position: center bottom; aspect-ratio: 2 / 1; }
     .off .photo img { filter: grayscale(.85) opacity(.75); }
     .blank { padding: 4px 20px 0; color: var(--soft); text-align: center; font-size: 14px; display: flex; flex-direction: column-reverse; }
-    .blank svg { display: block; width: min(74%, 330px); margin: 0 auto -1px; }
+    .blank svg { display: block; width: min(50%, 220px); margin: 0 auto -1px; }
     .blank p { margin: 0 0 14px; }
 
     /* Der Boden unter dem Fahrzeug ist die Akkuanzeige. */
@@ -207,10 +217,10 @@
   `;
 
   // Neutraler Kleinwagen als Platzhalter, bis ein Foto gewählt ist.
-  const SIDE = `<svg viewBox="0 0 330 124" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-    <path d="M52 104H29q-9 0-9-10V76q0-9 10-12l42-10 34-32q8-7 19-7h76q12 0 20 8l32 32 40 7q17 4 17 20v13q0 9-9 9h-23M106 104h118"/>
-    <path d="M88 54l27-24q4-4 11-4h33v28zM171 26h29q7 0 12 5l23 23h-64zM165 60v36"/>
-    <circle cx="79" cy="102" r="20"/><circle cx="251" cy="102" r="20"/><circle cx="79" cy="102" r="7"/><circle cx="251" cy="102" r="7"/></svg>`;
+  const SIDE = `<svg class="side" viewBox="-5 0 248 159" fill="none" stroke="currentColor" stroke-width="var(--line-width, 3.5)" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <path class="body" d="M8 122Q2 118 3 104L6 72Q7 60 12 50L24 24Q30 9 46 7Q90 0 126 7Q142 10 152 22L186 60Q212 63 224 74Q234 84 234 104V116Q234 124 226 124A33 34 0 0 0 160 128H74A33 34 0 0 0 8 122z"/>
+    <path d="M86 24Q108 20 124 24Q134 26 140 34L164 62H86zM62 26V62H26L36 36Q40 27 50 26zM75 14V128H160M94 80H112M212 82Q222 82 226 92L212 90z"/>
+    <circle cx="41" cy="130" r="25"/><circle cx="193" cy="130" r="25"/><circle cx="41" cy="130" r="8"/><circle cx="193" cy="130" r="8"/></svg>`;
   const TOP = `<svg viewBox="0 0 46 78" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
     <rect x="8" y="3" width="30" height="72" rx="10"/><path d="M13 25q10-6 20 0l-2 8H15zM14 62q9 4 18 0l-1-7H15z"/>
     <g fill="currentColor" stroke="none"><rect x="2" y="12" width="5" height="14" rx="2"/><rect x="39" y="12" width="5" height="14" rx="2"/><rect x="2" y="52" width="5" height="14" rx="2"/><rect x="39" y="52" width="5" height="14" rx="2"/></g></svg>`;
@@ -504,6 +514,14 @@
       $(".strip").setAttribute("aria-label", `${t.day}: ${lines.map(([name, ms]) => `${label(name)} ${span(ms)}`).join(", ")}`);
     }
 
+    _timeLeft() {
+      const left = this._num("charge_time_full");
+      if (!left) return "";
+      const unit = this._state("charge_time_full").attributes.unit_of_measurement;
+      const min = Math.round(unit === "h" ? left * 60 : unit === "s" ? left / 60 : left);
+      return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+    }
+
     _parked() {
       const value = this._num("parking_time");
       if (value === null) return "–";
@@ -580,12 +598,8 @@
       if (this._on("charging")) {
         const parts = [t.charging];
         if (this._num("charge_power") > 0) parts[0] += ` ${this._shown("charge_power", 1)}`;
-        const left = this._num("charge_time_full");
-        if (left) {
-          const unit = this._state("charge_time_full").attributes.unit_of_measurement;
-          const min = Math.round(unit === "h" ? left * 60 : unit === "s" ? left / 60 : left);
-          parts.push(t.full(min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`));
-        }
+        const left = this._timeLeft();
+        if (left) parts.push(t.full(left));
         what = parts.join(", ");
       } else if (this._on("plugged_in")) what = t.plugged;
       const lock = this._state("unlocked");
@@ -652,10 +666,227 @@
     }
   }
 
+  /* ---------- Kompakte Übersicht: Raum, Regen und Fahrzeug in zwei Zeilen ---------- */
+
+  const OVERVIEW_STYLE = `
+    :host { display: block; container-type: inline-size; }
+    ha-card { --ok: #23795a; --comfort: #7fb8a2; --bad: #b0382c; --wet: #2f6f9f; --wet2: #9dbdd4;
+      --ink: var(--primary-text-color, #1c2422); --soft: var(--secondary-text-color, #5c6664); --line: var(--divider-color, #dde1df);
+      --bg: var(--ha-card-background, var(--card-background-color, #fff)); --rail: color-mix(in srgb, var(--ink) 11%, transparent);
+      display: block; overflow: hidden; color: var(--ink); font-variant-numeric: tabular-nums; }
+    ha-card.dark { --ok: #55b68c; --comfort: #3f7f68; --bad: #ec7b6c; --wet: #6aa9d6; --wet2: #48718e; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; min-width: 0; }
+    button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+    [hidden] { display: none !important; }
+    .message { padding: 20px; }
+    .top { display: grid; grid-template-columns: 1fr 1fr 2.35fr; align-items: center; min-height: 78px; }
+    .top > * { padding: 10px 20px; border-left: 1px solid var(--line); }
+    .top > :first-child { border-left: 0; }
+    .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .head b { font-size: 26px; line-height: 30px; font-weight: 600; white-space: nowrap; }
+    .head span { font-size: 14px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .scale { display: block; position: relative; height: 8px; border-radius: 4px; background: var(--rail); margin: 8px 0 4px; }
+    .zone { position: absolute; top: 0; bottom: 0; background: var(--comfort); }
+    .pin { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
+    .rain { display: flex; align-items: center; gap: 18px; }
+    .now { display: flex; align-items: center; gap: 10px; flex: none; font-size: 20px; font-weight: 600; white-space: nowrap; }
+    .now svg { width: 26px; height: 30px; color: var(--soft); }
+    .now.wet svg { color: var(--wet); } .now.wet path { fill: currentColor; }
+    .amounts { flex: 1; display: grid; gap: 7px; }
+    .amounts button { display: grid; grid-template-columns: 62px 1fr 66px; align-items: center; font-size: 15px; width: 100%; }
+    .amounts i { display: block; height: 12px; border-radius: 2px; background: var(--rail); overflow: hidden; }
+    .amounts i::before { content: ""; display: block; height: 100%; width: var(--w, 0%); background: var(--wet); }
+    .amounts b { font-weight: 600; text-align: right; }
+    .amounts .old { color: var(--soft); } .amounts .old b { font-weight: 400; } .amounts .old i::before { background: var(--wet2); }
+    .car { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(180px, 1.6fr) auto minmax(150px, 1fr); gap: 0 28px; align-items: center;
+      width: 100%; min-height: 78px; padding: 8px 20px; box-sizing: border-box; }
+    .top + .car { border-top: 1px solid var(--line); }
+    .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .who .text { min-width: 0; }
+    .antenna { width: 28px; height: 21px; flex: none; color: var(--ok); }
+    .who b, .who small, .where b, .where small { display: block; }
+    .who b { font-size: 18px; font-weight: 600; } .who small { font-size: 14px; color: var(--soft); }
+    .side { --line-width: 7; position: absolute; width: 60px; bottom: 0; margin-left: -58px; }
+    .side .body { fill: var(--bg); }
+    .road { display: block; position: relative; height: 38px; }
+    .strip { display: block; height: 14px; position: relative; background: var(--rail); }
+    .fill { position: absolute; inset: 0 auto 0 0; background: var(--ok); }
+    .marks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--bg) calc(10% - 2px) 10%); }
+    .charging .fill { animation: charge 2.4s ease-in-out infinite; }
+    @keyframes charge { 50% { opacity: .55; } }
+    .numbers { display: flex; align-items: baseline; gap: 22px; white-space: nowrap; }
+    .numbers b { font-size: 32px; line-height: 38px; font-weight: 600; } .numbers span { font-size: 24px; font-weight: 500; }
+    .where { text-align: right; font-size: 16px; line-height: 22px; } .where b { font-weight: 500; } .where small { font-size: inherit; color: var(--soft); }
+    .off .antenna, .off .who small { color: var(--bad); }
+    .off .fill { background: var(--soft); opacity: .6; } .off .side, .off .numbers { color: var(--soft); }
+    @container (max-width: 739px) {
+      .top { grid-template-columns: 1fr 1fr; }
+      .top .rain { grid-column: 1 / 3; border-left: 0; border-top: 1px solid var(--line); }
+      .car { grid-template-columns: 1fr auto; gap: 8px 20px; padding: 12px 20px 14px; }
+      .drive { grid-column: 1 / 3; grid-row: 2; }
+      .numbers { grid-column: 1; grid-row: 3; }
+    }
+    @container (max-width: 459px) {
+      .rain { display: grid; gap: 10px; }
+      .head { display: block; } .head span { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) { .fill { animation: none !important; } }
+  `;
+
+  const OVERVIEW_HTML = `<ha-card>
+    <div class="message" hidden></div>
+    <div class="top">
+      <button class="temp" data-info="x_temperature"><span class="head"><b></b><span></span></span><span class="scale"><span class="zone"></span><span class="pin"></span></span></button>
+      <button class="hum" data-info="x_humidity"><span class="head"><b></b><span></span></span><span class="scale"><span class="zone"></span><span class="pin"></span></span></button>
+      <div class="rain">
+        <button class="now" data-info="x_rain"><svg viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M13 3C9 9 4 13.500 4 19a9 9 0 0 0 18 0c0-5.500-5-10-9-16z"/></svg><span></span></button>
+        <div class="amounts"><button class="new" data-info="x_rain_today"><span></span><i></i><b></b></button><button class="old" data-info="x_rain_yesterday"><span></span><i></i><b></b></button></div>
+      </div>
+    </div>
+    <button class="car">
+      <span class="who">${ANTENNA}<span class="text"><b></b><small></small></span></span>
+      <span class="drive"><span class="road">${SIDE}</span><span class="strip"><span class="fill"></span><span class="marks"></span></span></span>
+      <span class="numbers"><b></b><span></span></span>
+      <span class="where"><b></b><small></small></span>
+    </button></ha-card>`;
+
+  // Skala und Wohlfühlbereich
+  const SCALES = { temp: { from: 16, to: 26, low: 20, high: 23 }, hum: { from: 20, to: 80, low: 40, high: 60 } };
+
+  class OvmsV2OverviewCard extends OvmsV2Card {
+    static getConfigForm() {
+      const t = uiWords();
+      const sensor = (name, device_class) => ({ name, selector: { entity: { filter: { domain: "sensor", ...(device_class && { device_class }) } } } });
+      return {
+        schema: [
+          { name: "device", required: true, selector: { device: { integration: PLATFORM } } },
+          { name: "name", selector: { text: {} } },
+          { name: "vehicle_path", selector: { navigation: {} } },
+          { name: "hide_offline", default: false, selector: { boolean: {} } },
+          { name: "room_name", selector: { text: {} } },
+          sensor("temperature", "temperature"), sensor("humidity", "humidity"),
+          { name: "rain", selector: { entity: { filter: { domain: "binary_sensor" } } } },
+          sensor("rain_today"), sensor("rain_yesterday"),
+        ],
+        computeLabel: (field) => (field.name === "humidity" ? t.humidity_entity : t[field.name] || field.name),
+      };
+    }
+    static getStubConfig(hass) { return { device: OvmsV2Card.getStubConfig(hass).device }; }
+
+    setConfig(config) {
+      if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+      this._config = config;
+      this._ids = null;
+      this._render();
+    }
+    getCardSize() { return 3; }
+    getGridOptions() { return { columns: "full", min_columns: 6, rows: "auto" }; }
+
+    _build() {
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = `<style>${OVERVIEW_STYLE}</style>${OVERVIEW_HTML}`;
+      this._$ = (s) => root.querySelector(s);
+      const info = (entityId) => entityId && this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } }));
+      root.querySelectorAll("[data-info]").forEach((el) => el.addEventListener("click", () => info(this._ids?.[el.dataset.info])));
+      this._$(".car").addEventListener("click", () => {
+        const path = this._config.vehicle_path;
+        if (!path) { info(this._ids?.soc); return; }
+        history.pushState(null, "", path);
+        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+      });
+    }
+
+    _resolve() {
+      super._resolve();
+      this._found = Object.keys(this._ids).length > 0;
+      for (const key of ["temperature", "humidity", "rain", "rain_today", "rain_yesterday"]) {
+        if (this._config[key]) this._ids[`x_${key}`] = this._config[key];
+      }
+    }
+
+    _render() {
+      if (!this._config || !this._hass) return;
+      if (!this.shadowRoot) this._build();
+      if (!this._ids) this._resolve();
+      const $ = this._$, c = this._config, t = words(this._hass);
+      const text = (selector, value) => { const el = $(selector); if (el.textContent !== value) el.textContent = value; };
+      const card = $("ha-card");
+      card.classList.toggle("dark", !!this._hass.themes?.darkMode);
+
+      const gauge = (cls, key, label, digits) => {
+        const scale = SCALES[cls], state = this._state(key), value = this._num(key);
+        const at = (v) => Math.max(0, Math.min(100, ((v - scale.from) / (scale.to - scale.from)) * 100));
+        $(`.${cls}`).hidden = !this._ids[key];
+        text(`.${cls} .head b`, value === null ? "–" : this._shown(key, digits));
+        text(`.${cls} .head span`, label);
+        // Skala in °C; andere Einheiten nur als Zahl
+        const fits = cls === "hum" || state?.attributes.unit_of_measurement === "°C";
+        $(`.${cls} .zone`).style.cssText = `left:${at(scale.low)}%;width:${at(scale.high) - at(scale.low)}%`;
+        $(`.${cls} .scale`).hidden = !fits;
+        $(`.${cls} .pin`).hidden = value === null;
+        $(`.${cls} .pin`).style.left = `${value === null ? 0 : at(value)}%`;
+      };
+      gauge("temp", "x_temperature", c.room_name || t.room, 1);
+      gauge("hum", "x_humidity", t.humidity, 0);
+
+      const rain = this._state("x_rain");
+      $(".now").hidden = !this._ids.x_rain;
+      $(".now").classList.toggle("wet", rain?.state === "on");
+      text(".now span", !rain ? "–" : rain.state === "on" ? t.raining : t.dry);
+      const amounts = ["x_rain_today", "x_rain_yesterday"].map((key) => this._num(key));
+      const most = Math.max(0, ...amounts);
+      const top = [5, 10, 20, 50, 100].find((limit) => most <= limit) || most;
+      [["new", "x_rain_today", t.rainToday], ["old", "x_rain_yesterday", t.rainYesterday]].forEach(([cls, key, label], i) => {
+        $(`.${cls}`).hidden = !this._ids[key];
+        text(`.${cls} span`, label);
+        text(`.${cls} b`, this._shown(key, 1));
+        $(`.${cls} i`).style.setProperty("--w", `${((amounts[i] || 0) / top) * 100}%`);
+      });
+      $(".rain").hidden = !this._ids.x_rain && !this._ids.x_rain_today && !this._ids.x_rain_yesterday;
+      $(".top").hidden = [...$(".top").children].every((el) => el.hidden);
+
+      const online = this._on("connected");
+      $(".message").hidden = this._found;
+      if (!this._found) text(".message", t.noDevice);
+      $(".car").hidden = !this._found || (!!c.hide_offline && !online);
+      if ($(".car").hidden) return;
+      const lost = this._hass.states[this._ids.connected]?.state === "unavailable";
+      const charging = online && this._on("charging");
+      card.classList.toggle("off", !online);
+      card.classList.toggle("charging", charging);
+      const device = this._hass.devices?.[c.device];
+      const message = this._state("last_message");
+      text(".who b", c.name || device?.name_by_user || device?.name || "OVMS");
+      text(".who small", lost ? t.lost : !message ? t.noMessage : online ? this._ago(message.state) : t.since(this._clock(message.state)));
+
+      const soc = this._num("soc"), level = Math.max(0, Math.min(100, soc ?? 0));
+      $(".fill").style.width = `${level}%`;
+      $(".side").style.left = `max(58px, ${level}%)`;
+      text(".numbers b", `${soc === null ? "–" : this._format(soc, 0)} %`);
+      text(".numbers span", this._shown("range_estimated", 0));
+
+      const place = this._state("location");
+      const zone = !place || place.attributes.latitude == null ? t.noPlace : place.state === "home" ? t.home : place.state === "not_home" ? t.away : place.state;
+      const lock = this._state("unlocked");
+      let first = online ? zone : t.lastPlace(zone), second = lock ? (lock.state === "on" ? t.unlocked : t.locked) : "";
+      if (charging) {
+        first = this._num("charge_power") > 0 ? t.chargingWith(this._shown("charge_power", 1)) : t.charging;
+        const left = this._timeLeft();
+        second = left ? t.full(left) : zone;
+      } else if (online && this._on("ignition")) second = t.driving;
+      else if (online && this._on("plugged_in")) second = t.plugged;
+      text(".where b", lost ? "" : first);
+      text(".where small", lost ? "" : second);
+    }
+  }
+
   if (!customElements.get("ovms-v2-card")) {
     customElements.define("ovms-v2-card", OvmsV2Card);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: "ovms-v2-card", name: "OVMS Fahrzeug", preview: true,
       description: "Fahrzeugfoto, Akkustand, Reichweite, Standort, Verbindung und Vorklimatisierung" });
+    customElements.define("ovms-v2-overview-card", OvmsV2OverviewCard);
+    window.customCards.push({ type: "ovms-v2-overview-card", name: "OVMS Übersicht", preview: true,
+      description: "Kompakt in zwei Zeilen: Raumklima, Regen und Fahrzeug" });
   }
 })();
