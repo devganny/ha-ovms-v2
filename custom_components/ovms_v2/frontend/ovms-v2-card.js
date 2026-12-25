@@ -228,6 +228,8 @@
         </div>
         <div class="state"><ha-icon class="mode"></ha-icon><span class="what"></span> <span class="open"></span></div>
       </div>
+      <div class="climate"><div class="row"><span class="title"><ha-icon icon="mdi:fan"></ha-icon><span></span></span><div class="times"></div></div>
+        <p class="note" role="status"></p></div>
       <div class="facts">
         <button data-info="odometer"><ha-icon icon="mdi:counter"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
         <button data-info="battery_12v"><ha-icon icon="mdi:car-battery"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
@@ -252,8 +254,6 @@
         <p class="say"></p>
         <div class="day"><span class="label"></span><div class="strip" role="img"></div><div class="axis"><span></span><span></span></div><div class="key"></div></div>
       </div>
-      <div class="climate"><div class="row"><span class="title"><ha-icon icon="mdi:fan"></ha-icon><span></span></span><div class="times"></div></div>
-        <p class="note" role="status"></p></div>
     </div></ha-card>`;
 
   class OvmsV2Card extends HTMLElement {
