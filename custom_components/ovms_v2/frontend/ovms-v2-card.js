@@ -215,7 +215,7 @@
   // Neutraler Kleinwagen als Platzhalter, bis ein Foto gewählt ist.
   const SIDE = `<svg class="side" viewBox="-5 0 248 159" fill="none" stroke="currentColor" stroke-width="var(--line-width, 3.5)" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
     <path class="body" d="M8 122Q2 118 3 104L6 72Q7 60 12 50L24 24Q30 9 46 7Q90 0 126 7Q142 10 152 22L186 60Q212 63 224 74Q234 84 234 104V116Q234 124 226 124A33 34 0 0 0 160 128H74A33 34 0 0 0 8 122z"/>
-    <path d="M86 24Q108 20 124 24Q134 26 140 34L164 62H86zM62 26V62H26L36 36Q40 27 50 26zM75 14V128H160M94 80H112M212 82Q222 82 226 92L212 90z"/>
+    <path d="M68 25Q98 20 124 24Q134 26 140 34L164 62H60L62 32Q63 26 68 25zM60 62Q58 82 65 102M164 62Q168 84 163 110M74 128H160M70 79H88M212 82Q222 82 226 92L212 90z"/>
     <circle cx="41" cy="130" r="25"/><circle cx="193" cy="130" r="25"/><circle cx="41" cy="130" r="8"/><circle cx="193" cy="130" r="8"/></svg>`;
   const TOP = `<svg viewBox="0 0 46 78" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
     <rect x="8" y="3" width="30" height="72" rx="10"/><path d="M13 25q10-6 20 0l-2 8H15zM14 62q9 4 18 0l-1-7H15z"/>

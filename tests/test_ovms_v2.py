@@ -218,9 +218,9 @@ async def test_keine_position(hass, aioclient_mock, loc):
 async def test_kachel_wird_ausgeliefert(hass, aioclient_mock, hass_client_no_auth):
     server(aioclient_mock)
     await setup(hass)
-    assert "/ovms_v2/ovms-v2-card.js?v=1.7.2" in hass.data["frontend_extra_module_url"]
+    assert "/ovms_v2/ovms-v2-card.js?v=1.7.3" in hass.data["frontend_extra_module_url"]
     client = await hass_client_no_auth()
-    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.7.2")
+    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.7.3")
     assert response.status == 200 and "ovms-v2-row-card" in await response.text()
 
 
