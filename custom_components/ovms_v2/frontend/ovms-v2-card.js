@@ -7,7 +7,7 @@
     de: {
       online: "Verbunden", offline: "Offline", oneWay: "Sendet Daten, nicht steuerbar", noMessage: "noch keine Meldung",
       range: "Reichweite", odometer: "Kilometerstand", battery12: "12-V-Batterie",
-      ambient: "Außentemperatur", place: "Standort", tyres: "Reifendruck",
+      ambient: "Außentemperatur", batteryTemp: "Akkutemperatur", parking: "Parkdauer", days: "Tage", place: "Standort", tyres: "Reifendruck",
       home: "Zuhause", away: "Unterwegs", noPlace: "Unbekannt", oldPlace: "ohne GPS, evtl. veraltet",
       parked: "Geparkt", locked: "verriegelt", unlocked: "nicht verriegelt", driving: "Zündung an", charging: "Lädt", plugged: "Ladekabel steckt",
       full: (t) => `voll in ${t}`, open: "Offen:", left: "Tür links", right: "Tür rechts", trunk: "Heckklappe",
@@ -27,7 +27,7 @@
     en: {
       online: "Connected", offline: "Offline", oneWay: "Sending data, no control", noMessage: "no message yet",
       range: "Range", odometer: "Odometer", battery12: "12 V battery",
-      ambient: "Outside", place: "Location", tyres: "Tyre pressure",
+      ambient: "Outside", batteryTemp: "Battery temperature", parking: "Parked for", days: "days", place: "Location", tyres: "Tyre pressure",
       home: "Home", away: "Away", noPlace: "Unknown", oldPlace: "no GPS, may be outdated",
       parked: "Parked", locked: "locked", unlocked: "not locked", driving: "Ignition on", charging: "Charging", plugged: "Cable plugged in",
       full: (t) => `full in ${t}`, open: "Open:", left: "left door", right: "right door", trunk: "tailgate",
@@ -99,13 +99,19 @@
     .state .open { color: var(--warn); font-weight: 600; }
 
     .facts { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); margin: 0 20px; }
-    .facts button { padding: 11px 12px 11px 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; }
+    .facts button { padding: 11px 12px 11px 0; min-width: 0; display: flex; align-items: flex-start; gap: 10px; }
+    .text { min-width: 0; }
+    ha-icon { --mdc-icon-size: 22px; width: 22px; height: 22px; flex: none; color: var(--soft); }
+    .facts ha-icon { margin-top: 9px; }
+    .warn-icon ha-icon { color: var(--warn); } .bad-icon ha-icon { color: var(--bad); }
+    .state ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
     .label { display: block; font-size: 13px; color: var(--soft); }
     .value { display: block; font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
     .value.warn { color: var(--warn); } .value.bad { color: var(--bad); }
     .hint { display: block; font-size: 13px; color: var(--warn); }
 
     .tyres { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0; }
+    .tyres { gap: 10px; }
     .tyres .label { flex: 1; }
     .axles { display: grid; grid-template-columns: auto 46px auto; gap: 14px 10px; align-items: center; font-size: 15px; font-weight: 500; }
     .axles svg { grid-column: 2; grid-row: 1 / 3; width: 46px; }
@@ -114,7 +120,7 @@
 
     .climate { border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0 16px; }
     .climate .row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
-    .climate .title { font-size: 15px; font-weight: 500; }
+    .climate .title { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
     .times { display: flex; flex: 1 1 260px; border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); border-radius: 8px; overflow: hidden; }
     .times button { flex: 1; min-width: 64px; min-height: 44px; padding: 0 12px; text-align: center; font-size: 15px; font-weight: 500; }
     .times button + button { border-left: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); }
@@ -127,7 +133,7 @@
     .message { padding: 20px; }
 
     @container (min-width: 560px) {
-      .facts { grid-template-columns: repeat(4, 1fr); }
+      .facts { grid-template-columns: repeat(3, 1fr); }
       .photo:not(.contain) img { aspect-ratio: 21 / 9; }
       .times { flex: 0 1 300px; }
       .big { font-size: 50px; } .big.second { font-size: 32px; }
@@ -156,18 +162,20 @@
           <button class="big" data-info="soc"><span class="soc"></span><small>%</small></button>
           <button class="big second" data-info="range_estimated"><span class="range"></span><small></small></button>
         </div>
-        <div class="state"><span class="what"></span> <span class="open"></span></div>
+        <div class="state"><ha-icon class="mode"></ha-icon><span class="what"></span> <span class="open"></span></div>
       </div>
       <div class="facts">
-        <button data-info="odometer"><span class="label"></span><span class="value"></span></button>
-        <button data-info="battery_12v"><span class="label"></span><span class="value"></span></button>
-        <button data-info="ambient_temperature"><span class="label"></span><span class="value"></span></button>
-        <button data-info="location"><span class="label"></span><span class="value"></span><span class="hint"></span></button>
+        <button data-info="odometer"><ha-icon icon="mdi:counter"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
+        <button data-info="battery_12v"><ha-icon icon="mdi:car-battery"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
+        <button data-info="battery_temperature"><ha-icon icon="mdi:thermometer-lines"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
+        <button data-info="ambient_temperature"><ha-icon icon="mdi:weather-partly-cloudy"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
+        <button data-info="location"><ha-icon icon="mdi:map-marker"></ha-icon><span class="text"><span class="label"></span><span class="value"></span><span class="hint"></span></span></button>
+        <button data-info="parking_time"><ha-icon icon="mdi:parking"></ha-icon><span class="text"><span class="label"></span><span class="value"></span></span></button>
       </div>
-      <div class="tyres"><span class="label"></span><div class="axles">${TOP}
+      <div class="tyres"><ha-icon icon="mdi:tire"></ha-icon><span class="label"></span><div class="axles">${TOP}
         <button data-info="tyre_fl"></button><button data-info="tyre_fr"></button>
         <button data-info="tyre_rl"></button><button data-info="tyre_rr"></button></div></div>
-      <div class="climate"><div class="row"><span class="title"></span><div class="times"></div></div>
+      <div class="climate"><div class="row"><span class="title"><ha-icon icon="mdi:fan"></ha-icon><span></span></span><div class="times"></div></div>
         <p class="note" role="status"></p></div>
     </div></ha-card>`;
 
@@ -279,6 +287,17 @@
       return rtf.format(Math.round(seconds / 86400), "day");
     }
 
+    _parked() {
+      const value = this._num("parking_time");
+      if (value === null) return "–";
+      const factor = { s: 1 / 60, min: 1, h: 60, d: 1440 }[this._state("parking_time").attributes.unit_of_measurement] || 1 / 60;
+      const minutes = Math.round(value * factor);
+      const t = words(this._hass);
+      if (minutes < 60) return `${minutes} min`;
+      if (minutes < 2880) return `${Math.floor(minutes / 60)} h`;
+      return `${Math.floor(minutes / 1440)} ${t.days}`;
+    }
+
     async _climate(minutes) {
       const entity_id = this._ids[`climate_${minutes}`];
       if (!entity_id || this._busy) return;
@@ -355,20 +374,26 @@
       } else if (this._on("plugged_in")) what = t.plugged;
       const lock = this._state("unlocked");
       if (lock && !this._on("ignition")) what += `, ${lock.state === "on" ? t.unlocked : t.locked}`;
+      const icon = this._on("charging") ? "ev-plug-type2" : this._on("ignition") ? "car-key" : !lock ? "parking" : lock.state === "on" ? "lock-open-variant" : "lock";
+      $(".mode").setAttribute("icon", `mdi:${icon}`);
+      $(".mode").icon = `mdi:${icon}`;
       const open = [["door_fl", t.left], ["door_fr", t.right], ["trunk", t.trunk]].filter(([k]) => this._on(k)).map(([, n]) => n);
       text(".what", what + (open.length ? "." : ""));
       text(".open", open.length ? `${t.open} ${open.join(", ")}` : "");
 
       const fact = (key, label, value, kind = "") => {
         const el = $(`.facts [data-info=${key}]`);
-        el.children[0].textContent = label;
-        el.children[1].textContent = value;
-        el.children[1].className = `value ${kind}`;
+        el.querySelector(".label").textContent = label;
+        el.querySelector(".value").textContent = value;
+        el.querySelector(".value").className = `value ${kind}`;
+        el.className = kind ? `${kind}-icon` : "";
       };
       const volt = this._num("battery_12v");
       fact("odometer", t.odometer, this._shown("odometer", 0));
       fact("battery_12v", t.battery12, this._shown("battery_12v", 1), volt === null ? "" : volt < 11.8 ? "bad" : volt < 12.2 ? "warn" : "");
       fact("ambient_temperature", t.ambient, this._shown("ambient_temperature", 0));
+      fact("battery_temperature", t.batteryTemp, this._shown("battery_temperature", 0));
+      fact("parking_time", t.parking, this._on("ignition") ? "–" : this._parked());
       const place = this._state("location");
       const located = place && place.attributes.latitude != null;
       const zone = !located ? t.noPlace : place.state === "home" ? t.home : place.state === "not_home" ? t.away : place.state;
@@ -385,7 +410,7 @@
       });
 
       $(".climate").hidden = !c.show_climate || !this._ids.climate_5;
-      text(".climate .title", t.climate);
+      text(".climate .title span", t.climate);
       const blocked = oneWay ? t.oneWayClimate : !online ? t.offlineClimate : soc !== null && soc < MIN_CLIMATE_SOC ? t.lowSoc : "";
       for (const button of $(".times").children) {
         const minutes = Number(button.dataset.minutes);
