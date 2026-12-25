@@ -696,7 +696,15 @@
     .where { text-align: right; font-size: 16px; line-height: 22px; } .where b { font-weight: 500; } .where small { font-size: inherit; color: var(--soft); }
     .off .antenna, .off .who small { color: var(--bad); }
     .off .fill { background: var(--soft); opacity: .6; } .off .side, .off .numbers { color: var(--soft); }
-    @container (max-width: 739px) {
+    /* Kleines Tablet: kompakter, aber weiter in einer Zeile */
+    @container (max-width: 879px) {
+      .car { grid-template-columns: auto 1fr auto auto; gap: 0 18px; padding: 8px 14px; }
+      .who { gap: 9px; } .antenna { width: 24px; height: 18px; }
+      .who b { font-size: 16px; } .who small { font-size: 13px; white-space: nowrap; }
+      .numbers { gap: 12px; } .numbers b { font-size: 26px; } .numbers span { font-size: 19px; }
+      .where { font-size: 14px; line-height: 19px; white-space: nowrap; }
+    }
+    @container (max-width: 679px) {
       .car { grid-template-columns: 1fr auto; gap: 8px 20px; padding: 12px 20px 14px; }
       .drive { grid-column: 1 / 3; grid-row: 2; }
       .numbers { grid-column: 1; grid-row: 3; }
