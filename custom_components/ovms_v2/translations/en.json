@@ -1,0 +1,204 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "dexters-web.de account",
+        "description": "Sign in with your website account. You can use an API token instead of the password.",
+        "data": {
+          "username": "Username",
+          "password": "Password or API token"
+        }
+      },
+      "vehicle": {
+        "title": "Select vehicle",
+        "description": "The vehicle password is only needed for preconditioning. Without it, the integration is read-only.",
+        "data": {
+          "vehicle_id": "Vehicle",
+          "vehicle_password": "Vehicle password (optional)"
+        },
+        "data_description": {
+          "vehicle_password": "The vehicle's server password, not your account password."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "Sign-in for {username} was rejected.",
+        "data": {
+          "password": "Password or API token"
+        }
+      },
+      "reconfigure": {
+        "title": "Change vehicle password",
+        "description": "New vehicle password for {vehicle}. Leave empty to remove the preconditioning buttons.",
+        "data": {
+          "vehicle_password": "Vehicle password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong username or password.",
+      "cannot_connect": "The server is unreachable or did not answer as expected.",
+      "no_vehicles": "No vehicle is registered in this account."
+    },
+    "abort": {
+      "already_configured": "This vehicle is already configured.",
+      "reauth_successful": "Sign-in was updated.",
+      "reconfigure_successful": "The vehicle password was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling",
+        "description": "Only the server is polled, not the vehicle.",
+        "data": {
+          "scan_interval": "Polling interval"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "soc": {
+        "name": "Battery level"
+      },
+      "range_estimated": {
+        "name": "Range"
+      },
+      "range_ideal": {
+        "name": "Ideal range"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "battery_12v": {
+        "name": "12 V battery"
+      },
+      "charge_state": {
+        "name": "Charge state",
+        "state": {
+          "charging": "Charging",
+          "done": "Done",
+          "heating": "Heating",
+          "prepare": "Preparing",
+          "stopped": "Stopped",
+          "timerwait": "Waiting for timer",
+          "topoff": "Topping off"
+        }
+      },
+      "charge_power": {
+        "name": "Charge power"
+      },
+      "charge_energy": {
+        "name": "Charged energy"
+      },
+      "charge_time_full": {
+        "name": "Time to full"
+      },
+      "battery_health": {
+        "name": "Battery health"
+      },
+      "battery_temperature": {
+        "name": "Battery temperature"
+      },
+      "ambient_temperature": {
+        "name": "Outside temperature"
+      },
+      "cabin_temperature": {
+        "name": "Cabin temperature"
+      },
+      "battery_voltage": {
+        "name": "Battery voltage"
+      },
+      "battery_current": {
+        "name": "Battery current"
+      },
+      "tyre_fl": {
+        "name": "Tyre pressure front left"
+      },
+      "tyre_fr": {
+        "name": "Tyre pressure front right"
+      },
+      "tyre_rl": {
+        "name": "Tyre pressure rear left"
+      },
+      "tyre_rr": {
+        "name": "Tyre pressure rear right"
+      },
+      "last_message": {
+        "name": "Last message"
+      },
+      "latitude": {
+        "name": "Latitude"
+      },
+      "longitude": {
+        "name": "Longitude"
+      },
+      "position_time": {
+        "name": "Last position message"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Connection"
+      },
+      "charging": {
+        "name": "Charging"
+      },
+      "plugged_in": {
+        "name": "Charging cable"
+      },
+      "ignition": {
+        "name": "Ignition"
+      },
+      "door_fl": {
+        "name": "Left door"
+      },
+      "door_fr": {
+        "name": "Right door"
+      },
+      "trunk": {
+        "name": "Tailgate"
+      },
+      "awake": {
+        "name": "Vehicle awake"
+      },
+      "charging_12v": {
+        "name": "12 V battery charging"
+      },
+      "gps_fix": {
+        "name": "GPS fix"
+      }
+    },
+    "button": {
+      "climate_5": {
+        "name": "Precondition 5 min"
+      },
+      "climate_10": {
+        "name": "Precondition 10 min"
+      },
+      "climate_15": {
+        "name": "Precondition 15 min"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Location"
+      }
+    }
+  },
+  "exceptions": {
+    "command_running": {
+      "message": "A command is already running. Please wait a moment."
+    },
+    "vehicle_offline": {
+      "message": "The vehicle is not connected to the server. The command was not sent."
+    },
+    "command_failed": {
+      "message": "The module did not confirm the command: {error}"
+    },
+    "server_error": {
+      "message": "Command not sent: {error}"
+    }
+  }
+}

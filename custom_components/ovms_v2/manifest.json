@@ -1,0 +1,18 @@
+{
+  "domain": "ovms_v2",
+  "name": "OVMS V2 (Dexters Web)",
+  "codeowners": [
+    "@devganny"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/devganny/ha-ovms-v2",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/devganny/ha-ovms-v2/issues",
+  "requirements": [],
+  "version": "1.2.1"
+}

@@ -1,0 +1,75 @@
+{
+  "entity": {
+    "sensor": {
+      "range_estimated": {
+        "default": "mdi:map-marker-distance"
+      },
+      "range_ideal": {
+        "default": "mdi:map-marker-path"
+      },
+      "odometer": {
+        "default": "mdi:counter"
+      },
+      "battery_12v": {
+        "default": "mdi:car-battery"
+      },
+      "charge_state": {
+        "default": "mdi:ev-station"
+      },
+      "charge_time_full": {
+        "default": "mdi:timer-sand"
+      },
+      "battery_health": {
+        "default": "mdi:battery-heart-variant"
+      },
+      "tyre_fl": {
+        "default": "mdi:car-tire-alert"
+      },
+      "tyre_fr": {
+        "default": "mdi:car-tire-alert"
+      },
+      "tyre_rl": {
+        "default": "mdi:car-tire-alert"
+      },
+      "tyre_rr": {
+        "default": "mdi:car-tire-alert"
+      },
+      "latitude": {
+        "default": "mdi:latitude"
+      },
+      "longitude": {
+        "default": "mdi:longitude"
+      }
+    },
+    "binary_sensor": {
+      "ignition": {
+        "default": "mdi:car-key"
+      },
+      "awake": {
+        "default": "mdi:sleep-off"
+      },
+      "gps_fix": {
+        "default": "mdi:crosshairs-off",
+        "state": {
+          "on": "mdi:crosshairs-gps"
+        }
+      }
+    },
+    "button": {
+      "climate_5": {
+        "default": "mdi:fan-clock"
+      },
+      "climate_10": {
+        "default": "mdi:fan-clock"
+      },
+      "climate_15": {
+        "default": "mdi:fan-clock"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "default": "mdi:car"
+      }
+    }
+  }
+}

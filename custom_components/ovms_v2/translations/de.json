@@ -1,0 +1,204 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konto bei dexters-web.de",
+        "description": "Melde dich mit deinem Webseiten-Konto an. Statt des Passworts kannst du auch einen API-Token verwenden.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort oder API-Token"
+        }
+      },
+      "vehicle": {
+        "title": "Fahrzeug auswählen",
+        "description": "Das Fahrzeugpasswort wird nur für die Vorklimatisierung gebraucht. Ohne Passwort werden nur Werte angezeigt.",
+        "data": {
+          "vehicle_id": "Fahrzeug",
+          "vehicle_password": "Fahrzeugpasswort (optional)"
+        },
+        "data_description": {
+          "vehicle_password": "Das Server-Passwort des Fahrzeugs, nicht das Passwort deines Kontos."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut anmelden",
+        "description": "Die Anmeldung für {username} wurde abgelehnt.",
+        "data": {
+          "password": "Passwort oder API-Token"
+        }
+      },
+      "reconfigure": {
+        "title": "Fahrzeugpasswort ändern",
+        "description": "Neues Fahrzeugpasswort für {vehicle}. Leer lassen entfernt die Tasten zur Vorklimatisierung.",
+        "data": {
+          "vehicle_password": "Fahrzeugpasswort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Benutzername oder Passwort ist falsch.",
+      "cannot_connect": "Der Server ist nicht erreichbar oder antwortet nicht wie erwartet.",
+      "no_vehicles": "In diesem Konto ist kein Fahrzeug registriert."
+    },
+    "abort": {
+      "already_configured": "Dieses Fahrzeug ist bereits eingerichtet.",
+      "reauth_successful": "Die Anmeldung wurde aktualisiert.",
+      "reconfigure_successful": "Das Fahrzeugpasswort wurde aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Abruf",
+        "description": "Abgefragt wird nur der Server, nicht das Fahrzeug.",
+        "data": {
+          "scan_interval": "Abrufintervall"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "soc": {
+        "name": "Akkustand"
+      },
+      "range_estimated": {
+        "name": "Reichweite"
+      },
+      "range_ideal": {
+        "name": "Reichweite ideal"
+      },
+      "odometer": {
+        "name": "Kilometerstand"
+      },
+      "battery_12v": {
+        "name": "12-V-Batterie"
+      },
+      "charge_state": {
+        "name": "Ladezustand",
+        "state": {
+          "charging": "Lädt",
+          "done": "Fertig",
+          "heating": "Heizt",
+          "prepare": "Vorbereitung",
+          "stopped": "Gestoppt",
+          "timerwait": "Wartet auf Timer",
+          "topoff": "Restladung"
+        }
+      },
+      "charge_power": {
+        "name": "Ladeleistung"
+      },
+      "charge_energy": {
+        "name": "Geladene Energie"
+      },
+      "charge_time_full": {
+        "name": "Restladezeit"
+      },
+      "battery_health": {
+        "name": "Akkugesundheit"
+      },
+      "battery_temperature": {
+        "name": "Akkutemperatur"
+      },
+      "ambient_temperature": {
+        "name": "Außentemperatur"
+      },
+      "cabin_temperature": {
+        "name": "Innentemperatur"
+      },
+      "battery_voltage": {
+        "name": "Akkuspannung"
+      },
+      "battery_current": {
+        "name": "Akkustrom"
+      },
+      "tyre_fl": {
+        "name": "Reifendruck vorne links"
+      },
+      "tyre_fr": {
+        "name": "Reifendruck vorne rechts"
+      },
+      "tyre_rl": {
+        "name": "Reifendruck hinten links"
+      },
+      "tyre_rr": {
+        "name": "Reifendruck hinten rechts"
+      },
+      "last_message": {
+        "name": "Letzte Meldung"
+      },
+      "latitude": {
+        "name": "Breitengrad"
+      },
+      "longitude": {
+        "name": "Längengrad"
+      },
+      "position_time": {
+        "name": "Letzte Positionsmeldung"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Verbindung"
+      },
+      "charging": {
+        "name": "Lädt"
+      },
+      "plugged_in": {
+        "name": "Ladekabel"
+      },
+      "ignition": {
+        "name": "Zündung"
+      },
+      "door_fl": {
+        "name": "Tür links"
+      },
+      "door_fr": {
+        "name": "Tür rechts"
+      },
+      "trunk": {
+        "name": "Heckklappe"
+      },
+      "awake": {
+        "name": "Fahrzeug wach"
+      },
+      "charging_12v": {
+        "name": "12-V-Batterie lädt"
+      },
+      "gps_fix": {
+        "name": "GPS-Empfang"
+      }
+    },
+    "button": {
+      "climate_5": {
+        "name": "Vorklimatisieren 5 min"
+      },
+      "climate_10": {
+        "name": "Vorklimatisieren 10 min"
+      },
+      "climate_15": {
+        "name": "Vorklimatisieren 15 min"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Standort"
+      }
+    }
+  },
+  "exceptions": {
+    "command_running": {
+      "message": "Es läuft bereits ein Befehl. Bitte kurz warten."
+    },
+    "vehicle_offline": {
+      "message": "Das Fahrzeug ist gerade nicht mit dem Server verbunden. Der Befehl wurde nicht gesendet."
+    },
+    "command_failed": {
+      "message": "Das Modul hat den Befehl nicht bestätigt: {error}"
+    },
+    "server_error": {
+      "message": "Befehl nicht gesendet: {error}"
+    }
+  }
+}

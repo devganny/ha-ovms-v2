@@ -1,0 +1,23 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ["custom_components/ovms_v2/manifest.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release zur Manifest-Version anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version custom_components/ovms_v2/manifest.json)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag existiert bereits"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          fi

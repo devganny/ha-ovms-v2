@@ -1,0 +1,388 @@
+/* Fahrzeugkachel zur Integration OVMS V2. Keine externen Abhängigkeiten. */
+(() => {
+  const PLATFORM = "ovms_v2";
+  const MIN_CLIMATE_SOC = 31; // Vorgabe der smart-EQ-Firmware
+
+  const TEXT = {
+    de: {
+      online: "Verbunden", offline: "Offline", noMessage: "noch keine Meldung",
+      range: "Reichweite", odometer: "Kilometerstand", battery12: "12-V-Batterie",
+      ambient: "Außentemperatur", place: "Standort", tyres: "Reifendruck",
+      home: "Zuhause", away: "Unterwegs", noPlace: "Unbekannt", oldPlace: "ohne GPS, evtl. veraltet",
+      parked: "Geparkt", driving: "Zündung an", charging: "Lädt", plugged: "Ladekabel steckt",
+      full: (t) => `voll in ${t}`, open: "Offen:", left: "Tür links", right: "Tür rechts", trunk: "Heckklappe",
+      climate: "Vorklimatisieren", minutes: "min",
+      sending: "Wird gesendet. Das kann bis zu einer Minute dauern.",
+      started: (m) => `Vorklimatisierung gestartet, ${m} Minuten.`,
+      failed: "Nicht gestartet:", lowSoc: `Erst ab ${MIN_CLIMATE_SOC} % Akkustand möglich.`,
+      offlineClimate: "Erst möglich, wenn das Fahrzeug wieder verbunden ist.",
+      addPhoto: "Fahrzeugfoto in den Karteneinstellungen auswählen",
+      badPhoto: "Fahrzeugfoto konnte nicht geladen werden",
+      noDevice: "Bitte in den Karteneinstellungen ein OVMS-V2-Fahrzeug auswählen.",
+      soc: "Akkustand", device: "Fahrzeug", name: "Name (optional)", image: "Fahrzeugfoto",
+      image_fit: "Bildausschnitt", cover: "Foto füllt die Breite", contain: "Ganzes Bild (freigestelltes Fahrzeug)",
+      show_climate: "Vorklimatisierung anzeigen", show_tyres: "Reifendruck anzeigen", show_place: "Standort anzeigen",
+    },
+    en: {
+      online: "Connected", offline: "Offline", noMessage: "no message yet",
+      range: "Range", odometer: "Odometer", battery12: "12 V battery",
+      ambient: "Outside", place: "Location", tyres: "Tyre pressure",
+      home: "Home", away: "Away", noPlace: "Unknown", oldPlace: "no GPS, may be outdated",
+      parked: "Parked", driving: "Ignition on", charging: "Charging", plugged: "Cable plugged in",
+      full: (t) => `full in ${t}`, open: "Open:", left: "left door", right: "right door", trunk: "tailgate",
+      climate: "Precondition", minutes: "min",
+      sending: "Sending. This can take up to a minute.",
+      started: (m) => `Preconditioning started, ${m} minutes.`,
+      failed: "Not started:", lowSoc: `Needs at least ${MIN_CLIMATE_SOC} % charge.`,
+      offlineClimate: "Available once the vehicle is connected again.",
+      addPhoto: "Choose a vehicle photo in the card settings",
+      badPhoto: "The vehicle photo could not be loaded",
+      noDevice: "Choose an OVMS V2 vehicle in the card settings.",
+      soc: "Battery level", device: "Vehicle", name: "Name (optional)", image: "Vehicle photo",
+      image_fit: "Image crop", cover: "Photo fills the width", contain: "Whole image (cut-out vehicle)",
+      show_climate: "Show preconditioning", show_tyres: "Show tyre pressure", show_place: "Show location",
+    },
+  };
+  const words = (hass) => TEXT[String(hass?.locale?.language || hass?.language || "de").startsWith("de") ? "de" : "en"];
+  // Pfad, Adresse oder in Home Assistant hochgeladenes Bild
+  const photoUrl = (image) => {
+    const value = typeof image === "string" ? image : image?.media_content_id || "";
+    const upload = value.match(/^media-source:\/\/image_upload\/([\w-]+)$/);
+    return upload ? `/api/image/serve/${upload[1]}/original` : value;
+  };
+  const uiWords = () => words(document.querySelector("home-assistant")?.hass);
+
+  const STYLE = `
+    :host { display: block; container-type: inline-size; }
+    ha-card {
+      --ok: #23795a; --warn: #a36410; --bad: #b0382c;
+      --ink: var(--primary-text-color, #1c2422); --soft: var(--secondary-text-color, #5c6664);
+      --line: var(--divider-color, #dde1df);
+      display: block; overflow: hidden; color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    ha-card.dark { --ok: #55b68c; --warn: #dda047; --bad: #ec7b6c; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+    [hidden] { display: none !important; }
+    header { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; padding: 16px 20px 12px; }
+    h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
+    .link { font-size: 14px; color: var(--soft); }
+    .link b { font-weight: 600; color: var(--ok); }
+    .off .link b { color: var(--bad); }
+
+    .photo { position: relative; }
+    .photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    .photo.contain { padding: 0 20px; }
+    .photo.contain img { object-fit: contain; object-position: center bottom; aspect-ratio: 2 / 1; }
+    .off .photo img { filter: grayscale(.85) opacity(.75); }
+    .blank { padding: 4px 20px 0; color: var(--soft); text-align: center; font-size: 14px; display: flex; flex-direction: column-reverse; }
+    .blank svg { display: block; width: min(74%, 330px); margin: 0 auto -1px; }
+    .blank p { margin: 0 0 14px; }
+
+    /* Der Boden unter dem Fahrzeug ist die Akkuanzeige. */
+    .ground { display: block; width: 100%; position: relative; height: 18px; background: color-mix(in srgb, var(--ink) 11%, transparent); }
+    .fill { position: absolute; inset: 0 auto 0 0; background: var(--level, var(--ok)); transition: width .6s ease; }
+    .marks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--ha-card-background, var(--card-background-color, #fff)) calc(10% - 2px) 10%); }
+    .charging .fill { animation: charge 2.4s ease-in-out infinite; }
+    @keyframes charge { 50% { opacity: .55; } }
+
+    .main { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; padding: 14px 20px 16px; }
+    .energy { display: flex; align-items: baseline; gap: 22px; }
+    .big { font-size: 42px; line-height: 1; font-weight: 600; letter-spacing: -.02em; }
+    .big small { font-size: 20px; font-weight: 500; letter-spacing: 0; margin-left: 5px; }
+    .big.second { font-size: 28px; font-weight: 500; }
+    .big.second small { font-size: 16px; }
+    .state { font-size: 15px; }
+    .state .open { color: var(--warn); font-weight: 600; }
+
+    .facts { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); margin: 0 20px; }
+    .facts button { padding: 11px 12px 11px 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; }
+    .label { display: block; font-size: 13px; color: var(--soft); }
+    .value { display: block; font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
+    .value.warn { color: var(--warn); } .value.bad { color: var(--bad); }
+    .hint { display: block; font-size: 13px; color: var(--warn); }
+
+    .tyres { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0; }
+    .tyres .label { flex: 1; }
+    .axles { display: grid; grid-template-columns: auto 46px auto; gap: 14px 10px; align-items: center; font-size: 15px; font-weight: 500; }
+    .axles svg { grid-column: 2; grid-row: 1 / 3; width: 46px; }
+    .axles button:nth-of-type(odd) { grid-column: 1; text-align: right; }
+    .axles button:nth-of-type(even) { grid-column: 3; }
+
+    .climate { border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0 16px; }
+    .climate .row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+    .climate .title { font-size: 15px; font-weight: 500; }
+    .times { display: flex; flex: 1 1 260px; border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); border-radius: 8px; overflow: hidden; }
+    .times button { flex: 1; min-width: 64px; min-height: 44px; padding: 0 12px; text-align: center; font-size: 15px; font-weight: 500; }
+    .times button + button { border-left: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); }
+    .times button:focus-visible { outline-offset: -4px; }
+    .times button:hover:enabled { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+    .times button:disabled { color: var(--soft); opacity: .65; cursor: default; }
+    .times button.active { background: var(--ink); color: var(--ha-card-background, var(--card-background-color, #fff)); opacity: 1; }
+    .note { margin: 8px 0 0; font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+    .note.ok { color: var(--ok); } .note.bad { color: var(--bad); }
+    .message { padding: 20px; }
+
+    @container (min-width: 560px) {
+      .facts { grid-template-columns: repeat(4, 1fr); }
+      .photo:not(.contain) img { aspect-ratio: 21 / 9; }
+      .times { flex: 0 1 300px; }
+      .big { font-size: 50px; } .big.second { font-size: 32px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .fill { transition: none; animation: none !important; } }
+  `;
+
+  // Neutraler Kleinwagen als Platzhalter, bis ein Foto gewählt ist.
+  const SIDE = `<svg viewBox="0 0 330 124" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <path d="M52 104H29q-9 0-9-10V76q0-9 10-12l42-10 34-32q8-7 19-7h76q12 0 20 8l32 32 40 7q17 4 17 20v13q0 9-9 9h-23M106 104h118"/>
+    <path d="M88 54l27-24q4-4 11-4h33v28zM171 26h29q7 0 12 5l23 23h-64zM165 60v36"/>
+    <circle cx="79" cy="102" r="20"/><circle cx="251" cy="102" r="20"/><circle cx="79" cy="102" r="7"/><circle cx="251" cy="102" r="7"/></svg>`;
+  const TOP = `<svg viewBox="0 0 46 78" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+    <rect x="8" y="3" width="30" height="72" rx="10"/><path d="M13 25q10-6 20 0l-2 8H15zM14 62q9 4 18 0l-1-7H15z"/>
+    <g fill="currentColor" stroke="none"><rect x="2" y="12" width="5" height="14" rx="2"/><rect x="39" y="12" width="5" height="14" rx="2"/><rect x="2" y="52" width="5" height="14" rx="2"/><rect x="39" y="52" width="5" height="14" rx="2"/></g></svg>`;
+
+  const HTML = `<ha-card>
+    <div class="message" hidden></div>
+    <div class="body">
+      <header><h2></h2><button class="link" data-info="last_message"><b></b> <span></span></button></header>
+      <div class="photo" hidden><img alt=""></div>
+      <div class="blank" hidden>${SIDE}<p></p></div>
+      <button class="ground" data-info="soc"><span class="fill"></span><span class="marks"></span></button>
+      <div class="main">
+        <div class="energy">
+          <button class="big" data-info="soc"><span class="soc"></span><small>%</small></button>
+          <button class="big second" data-info="range_estimated"><span class="range"></span><small></small></button>
+        </div>
+        <div class="state"><span class="what"></span> <span class="open"></span></div>
+      </div>
+      <div class="facts">
+        <button data-info="odometer"><span class="label"></span><span class="value"></span></button>
+        <button data-info="battery_12v"><span class="label"></span><span class="value"></span></button>
+        <button data-info="ambient_temperature"><span class="label"></span><span class="value"></span></button>
+        <button data-info="location"><span class="label"></span><span class="value"></span><span class="hint"></span></button>
+      </div>
+      <div class="tyres"><span class="label"></span><div class="axles">${TOP}
+        <button data-info="tyre_fl"></button><button data-info="tyre_fr"></button>
+        <button data-info="tyre_rl"></button><button data-info="tyre_rr"></button></div></div>
+      <div class="climate"><div class="row"><span class="title"></span><div class="times"></div></div>
+        <p class="note" role="status"></p></div>
+    </div></ha-card>`;
+
+  class OvmsV2Card extends HTMLElement {
+    static getStubConfig(hass) {
+      const entity = Object.values(hass?.entities || {}).find((e) => e.platform === PLATFORM && e.device_id);
+      return { device: entity?.device_id || "" };
+    }
+
+    static getConfigForm() {
+      const t = uiWords();
+      return {
+        schema: [
+          { name: "device", required: true, selector: { device: { integration: PLATFORM } } },
+          { name: "name", selector: { text: {} } },
+          { name: "image", selector: { image: {} } },
+          { name: "image_fit", default: "cover", selector: { select: { mode: "dropdown", options: [
+            { value: "cover", label: t.cover }, { value: "contain", label: t.contain }] } } },
+          { name: "show_climate", default: true, selector: { boolean: {} } },
+          { name: "show_tyres", default: true, selector: { boolean: {} } },
+          { name: "show_place", default: true, selector: { boolean: {} } },
+        ],
+        computeLabel: (field) => t[field.name] || field.name,
+      };
+    }
+
+    setConfig(config) {
+      if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+      this._config = { image_fit: "cover", show_climate: true, show_tyres: true, show_place: true, ...config };
+      this._ids = null;
+      this._render();
+    }
+
+    set hass(hass) {
+      const old = this._hass;
+      this._hass = hass;
+      if (!old || old.entities !== hass.entities) this._ids = null;
+      const changed = !old || !this._ids || old.locale !== hass.locale || old.themes !== hass.themes ||
+        old.devices !== hass.devices || Object.values(this._ids).some((id) => old.states[id] !== hass.states[id]);
+      if (changed) this._render();
+    }
+
+    connectedCallback() { this._timer = setInterval(() => this._render(), 30000); this._render(); }
+    disconnectedCallback() { clearInterval(this._timer); }
+    getCardSize() { return 8; }
+    getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
+
+    _build() {
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = `<style>${STYLE}</style>${HTML}`;
+      this._$ = (s) => root.querySelector(s);
+      root.querySelectorAll("[data-info]").forEach((el) => el.addEventListener("click", () => {
+        const entityId = this._ids?.[el.dataset.info];
+        if (entityId) this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } }));
+      }));
+      this._$("img").addEventListener("error", () => { this._photoError = photoUrl(this._config.image); this._render(); });
+      for (const minutes of [5, 10, 15]) {
+        const button = document.createElement("button");
+        button.dataset.minutes = minutes;
+        button.addEventListener("click", () => this._climate(minutes));
+        this._$(".times").append(button);
+      }
+    }
+
+    /* Entitäten über das Gerät finden: unabhängig von Sprache und Umbenennungen. */
+    _resolve() {
+      this._ids = {};
+      for (const entity of Object.values(this._hass.entities || {})) {
+        if (entity.platform === PLATFORM && entity.device_id === this._config.device && entity.translation_key) {
+          this._ids[entity.translation_key] = entity.entity_id;
+        }
+      }
+    }
+
+    _state(key) {
+      const state = this._hass.states[this._ids[key]];
+      return state && !["unknown", "unavailable"].includes(state.state) ? state : null;
+    }
+    _num(key) { const s = this._state(key); const n = s ? Number(s.state) : NaN; return Number.isFinite(n) ? n : null; }
+    _on(key) { return this._state(key)?.state === "on"; }
+    _format(value, digits) {
+      const { language, number_format } = this._hass.locale || {};
+      const locale = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", quote_decimal: "de-CH" }[number_format] || language || "de";
+      return value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: number_format !== "none" });
+    }
+    _shown(key, digits) {
+      const n = this._num(key);
+      return n === null ? "–" : `${this._format(n, digits)} ${this._state(key).attributes.unit_of_measurement || ""}`.trim();
+    }
+    _ago(iso) {
+      const seconds = Math.min(0, (new Date(iso) - Date.now()) / 1000);
+      const rtf = new Intl.RelativeTimeFormat(this._hass.locale?.language || "de", { numeric: "auto" });
+      if (seconds > -60) return rtf.format(0, "second");
+      if (seconds > -5400) return rtf.format(Math.round(seconds / 60), "minute");
+      if (seconds > -129600) return rtf.format(Math.round(seconds / 3600), "hour");
+      return rtf.format(Math.round(seconds / 86400), "day");
+    }
+
+    async _climate(minutes) {
+      const entity_id = this._ids[`climate_${minutes}`];
+      if (!entity_id || this._busy) return;
+      const t = words(this._hass);
+      this._busy = minutes;
+      this._note = { text: t.sending };
+      this._render();
+      try {
+        await this._hass.callService("button", "press", { entity_id });
+        this._note = { text: t.started(minutes), kind: "ok" };
+      } catch (err) {
+        this._note = { text: `${t.failed} ${err?.message || err}`, kind: "bad" };
+      }
+      this._busy = null;
+      this._render();
+      clearTimeout(this._noteTimer);
+      this._noteTimer = setTimeout(() => { this._note = null; this._render(); }, 120000);
+    }
+
+    _render() {
+      if (!this._config || !this._hass) return;
+      if (!this.shadowRoot) this._build();
+      if (!this._ids) this._resolve();
+      const $ = this._$, c = this._config, t = words(this._hass);
+      const text = (selector, value) => { const el = $(selector); if (el.textContent !== value) el.textContent = value; };
+      const card = $("ha-card");
+      const found = Object.keys(this._ids).length > 0;
+      $(".message").hidden = found; $(".body").hidden = !found;
+      if (!found) { text(".message", t.noDevice); return; }
+
+      const online = this._on("connected");
+      card.classList.toggle("dark", !!this._hass.themes?.darkMode);
+      card.classList.toggle("off", !online);
+      card.classList.toggle("charging", online && this._on("charging"));
+
+      const device = this._hass.devices?.[c.device];
+      text("h2", c.name || device?.name_by_user || device?.name || "OVMS");
+      const message = this._state("last_message");
+      text(".link b", online ? t.online : t.offline);
+      text(".link span", message ? this._ago(message.state) : t.noMessage);
+
+      const image = photoUrl(c.image);
+      const showPhoto = !!image && this._photoError !== image;
+      $(".photo").hidden = !showPhoto; $(".blank").hidden = showPhoto;
+      $(".photo").classList.toggle("contain", c.image_fit === "contain");
+      if (showPhoto && $("img").getAttribute("src") !== image) { $("img").src = image; }
+      $("img").alt = $("h2").textContent;
+      text(".blank p", image ? t.badPhoto : t.addPhoto);
+
+      const soc = this._num("soc");
+      const width = Math.max(0, Math.min(100, soc ?? 0));
+      $(".fill").style.width = `${width}%`;
+      card.style.setProperty("--level", soc !== null && soc < 15 ? "var(--bad)" : soc !== null && soc < 30 ? "var(--warn)" : "var(--ok)");
+      $(".ground").setAttribute("aria-label", `${t.soc} ${soc === null ? "–" : Math.round(soc)} %`);
+      text(".soc", soc === null ? "–" : this._format(soc, 0));
+      const range = this._num("range_estimated");
+      text(".range", range === null ? "–" : this._format(range, 0));
+      text(".second small", `${this._state("range_estimated")?.attributes.unit_of_measurement || "km"} ${t.range}`);
+
+      let what = this._on("ignition") ? t.driving : t.parked;
+      if (this._on("charging")) {
+        const parts = [t.charging];
+        if (this._num("charge_power") > 0) parts[0] += ` ${this._shown("charge_power", 1)}`;
+        const left = this._num("charge_time_full");
+        if (left) {
+          const unit = this._state("charge_time_full").attributes.unit_of_measurement;
+          const min = Math.round(unit === "h" ? left * 60 : unit === "s" ? left / 60 : left);
+          parts.push(t.full(min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`));
+        }
+        what = parts.join(", ");
+      } else if (this._on("plugged_in")) what = t.plugged;
+      const open = [["door_fl", t.left], ["door_fr", t.right], ["trunk", t.trunk]].filter(([k]) => this._on(k)).map(([, n]) => n);
+      text(".what", what + (open.length ? "." : ""));
+      text(".open", open.length ? `${t.open} ${open.join(", ")}` : "");
+
+      const fact = (key, label, value, kind = "") => {
+        const el = $(`.facts [data-info=${key}]`);
+        el.children[0].textContent = label;
+        el.children[1].textContent = value;
+        el.children[1].className = `value ${kind}`;
+      };
+      const volt = this._num("battery_12v");
+      fact("odometer", t.odometer, this._shown("odometer", 0));
+      fact("battery_12v", t.battery12, this._shown("battery_12v", 1), volt === null ? "" : volt < 11.8 ? "bad" : volt < 12.2 ? "warn" : "");
+      fact("ambient_temperature", t.ambient, this._shown("ambient_temperature", 0));
+      const place = this._state("location");
+      const located = place && place.attributes.latitude != null;
+      const zone = !located ? t.noPlace : place.state === "home" ? t.home : place.state === "not_home" ? t.away : place.state;
+      fact("location", t.place, zone);
+      $(".facts [data-info=location]").hidden = !c.show_place;
+      text(".hint", located && !this._on("gps_fix") ? t.oldPlace : "");
+
+      const wheels = ["fl", "fr", "rl", "rr"];
+      $(".tyres").hidden = !c.show_tyres || wheels.every((w) => this._num(`tyre_${w}`) === null);
+      text(".tyres .label", t.tyres);
+      wheels.forEach((w) => {
+        const unit = this._state(`tyre_${w}`)?.attributes.unit_of_measurement;
+        text(`[data-info=tyre_${w}]`, this._shown(`tyre_${w}`, unit === "bar" ? 1 : 0));
+      });
+
+      $(".climate").hidden = !c.show_climate || !this._ids.climate_5;
+      text(".climate .title", t.climate);
+      const blocked = !online ? t.offlineClimate : soc !== null && soc < MIN_CLIMATE_SOC ? t.lowSoc : "";
+      for (const button of $(".times").children) {
+        const minutes = Number(button.dataset.minutes);
+        const label = `${minutes} ${t.minutes}`;
+        if (button.textContent !== label) button.textContent = label;
+        button.disabled = !!blocked || !!this._busy || !this._ids[`climate_${minutes}`];
+        button.classList.toggle("active", this._busy === minutes);
+      }
+      const note = this._note || (blocked ? { text: blocked } : null);
+      $(".note").hidden = !note;
+      if (note) { text(".note", note.text); $(".note").className = `note ${note.kind || ""}`; }
+    }
+  }
+
+  if (!customElements.get("ovms-v2-card")) {
+    customElements.define("ovms-v2-card", OvmsV2Card);
+    window.customCards = window.customCards || [];
+    window.customCards.push({ type: "ovms-v2-card", name: "OVMS Fahrzeug", preview: true,
+      description: "Fahrzeugfoto, Akkustand, Reichweite, Standort und Vorklimatisierung" });
+  }
+})();
