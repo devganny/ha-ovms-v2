@@ -312,7 +312,13 @@
         const entityId = this._ids?.[el.dataset.info];
         if (entityId) this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } }));
       }));
-      this._$("img").addEventListener("error", () => { this._photoError = this._$("img").getAttribute("src"); this._render(); });
+      this._$("img").addEventListener("load", () => this._sharpen());
+      this._$("img").addEventListener("error", () => {
+        const img = this._$("img");
+        if (img.getAttribute("src") !== this._photo) { img.src = this._photo; return; } // nur die Vorschau fehlt
+        this._photoError = this._photo;
+        this._render();
+      });
       for (const minutes of [5, 10, 15]) {
         const button = document.createElement("button");
         button.dataset.minutes = minutes;
@@ -341,6 +347,20 @@
           .then(() => this._render());
       }
       return this._media.url;
+    }
+
+    /* Hochgeladene Fotos: sofort die kleine Vorschau von Home Assistant, danach das Original. */
+    _showPhoto(url) {
+      if (this._photo === url) return;
+      this._photo = url;
+      this._$("img").src = url.replace(/^(\/api\/image\/serve\/[\w-]+)\/original$/, "$1/512x512");
+    }
+    _sharpen() {
+      const url = this._photo;
+      if (this._$("img").getAttribute("src") === url) return;
+      const full = new Image();
+      full.onload = () => { if (this._photo === url) this._$("img").src = url; };
+      full.src = url;
     }
 
     _state(key) {
@@ -537,7 +557,7 @@
       const showPhoto = !!image && this._photoError !== image;
       $(".photo").hidden = !showPhoto; $(".blank").hidden = showPhoto;
       $(".photo").classList.toggle("contain", c.image_fit === "contain");
-      if (showPhoto && $("img").getAttribute("src") !== image) { $("img").src = image; }
+      if (showPhoto) this._showPhoto(image);
       $("img").alt = $("h2").textContent;
       text(".blank p", this._photoError && this._photoError === (image || chosen) ? t.badPhoto : chosen ? "" : t.addPhoto);
 
