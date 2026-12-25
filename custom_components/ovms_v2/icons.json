@@ -39,6 +39,15 @@
       },
       "longitude": {
         "default": "mdi:longitude"
+      },
+      "range_max": {
+        "default": "mdi:map-marker-distance"
+      },
+      "battery_cac": {
+        "default": "mdi:car-battery"
+      },
+      "parking_time": {
+        "default": "mdi:parking"
       }
     },
     "binary_sensor": {
@@ -53,6 +62,9 @@
         "state": {
           "on": "mdi:crosshairs-gps"
         }
+      },
+      "handbrake": {
+        "default": "mdi:car-brake-parking"
       }
     },
     "button": {

@@ -9,7 +9,7 @@
       range: "Reichweite", odometer: "Kilometerstand", battery12: "12-V-Batterie",
       ambient: "Außentemperatur", place: "Standort", tyres: "Reifendruck",
       home: "Zuhause", away: "Unterwegs", noPlace: "Unbekannt", oldPlace: "ohne GPS, evtl. veraltet",
-      parked: "Geparkt", driving: "Zündung an", charging: "Lädt", plugged: "Ladekabel steckt",
+      parked: "Geparkt", locked: "verriegelt", unlocked: "nicht verriegelt", driving: "Zündung an", charging: "Lädt", plugged: "Ladekabel steckt",
       full: (t) => `voll in ${t}`, open: "Offen:", left: "Tür links", right: "Tür rechts", trunk: "Heckklappe",
       climate: "Vorklimatisieren", minutes: "min",
       sending: "Wird gesendet. Das kann bis zu einer Minute dauern.",
@@ -28,7 +28,7 @@
       range: "Range", odometer: "Odometer", battery12: "12 V battery",
       ambient: "Outside", place: "Location", tyres: "Tyre pressure",
       home: "Home", away: "Away", noPlace: "Unknown", oldPlace: "no GPS, may be outdated",
-      parked: "Parked", driving: "Ignition on", charging: "Charging", plugged: "Cable plugged in",
+      parked: "Parked", locked: "locked", unlocked: "not locked", driving: "Ignition on", charging: "Charging", plugged: "Cable plugged in",
       full: (t) => `full in ${t}`, open: "Open:", left: "left door", right: "right door", trunk: "tailgate",
       climate: "Precondition", minutes: "min",
       sending: "Sending. This can take up to a minute.",
@@ -334,6 +334,8 @@
         }
         what = parts.join(", ");
       } else if (this._on("plugged_in")) what = t.plugged;
+      const lock = this._state("unlocked");
+      if (lock && !this._on("ignition")) what += `, ${lock.state === "on" ? t.unlocked : t.locked}`;
       const open = [["door_fl", t.left], ["door_fr", t.right], ["trunk", t.trunk]].filter(([k]) => this._on(k)).map(([, n]) => n);
       text(".what", what + (open.length ? "." : ""));
       text(".open", open.length ? `${t.open} ${open.join(", ")}` : "");

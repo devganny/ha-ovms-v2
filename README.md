@@ -35,6 +35,7 @@ Integrationen auch. Sie sind damit auch in Backups enthalten.
 - Position: "Standort" für die Karte sowie "Breitengrad" und "Längengrad" als Sensoren. Ohne
   "GPS-Empfang" sendet das Modul womöglich die letzte bekannte Position weiter. "Letzte Positionsmeldung"
   nennt nur den Zeitpunkt der Meldung, nicht den der Ortung.
+- Reifendruck bleibt "unbekannt", wenn das Modul nur 0 meldet.
 - Klimabefehle werden genau einmal gesendet und gelten nur als erfolgreich, wenn das Modul sie bestätigt.
 
 ## Fahrzeugkachel

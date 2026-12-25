@@ -136,6 +136,18 @@
       },
       "position_time": {
         "name": "Letzte Positionsmeldung"
+      },
+      "range_max": {
+        "name": "Maximale Reichweite"
+      },
+      "battery_capacity": {
+        "name": "Akkukapazität"
+      },
+      "battery_cac": {
+        "name": "Akkukapazität (Ah)"
+      },
+      "parking_time": {
+        "name": "Parkdauer"
       }
     },
     "binary_sensor": {
@@ -168,6 +180,12 @@
       },
       "gps_fix": {
         "name": "GPS-Empfang"
+      },
+      "unlocked": {
+        "name": "Verriegelung"
+      },
+      "handbrake": {
+        "name": "Handbremse"
       }
     },
     "button": {

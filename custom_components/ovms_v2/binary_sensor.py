@@ -33,6 +33,17 @@ def flag(key: str, source: str = "values") -> Callable[[OvmsData], bool | None]:
     return read
 
 
+def inverted(key: str) -> Callable[[OvmsData], bool | None]:
+    """Umgekehrtes Bitfeld; fehlende Werte bleiben unbekannt."""
+    read = flag(key)
+
+    def invert(data: OvmsData) -> bool | None:
+        value = read(data)
+        return None if value is None else not value
+
+    return invert
+
+
 @dataclass(frozen=True, kw_only=True)
 class OvmsBinaryDescription(BinarySensorEntityDescription):
     """Beschreibung mit Auslesefunktion."""
@@ -70,6 +81,17 @@ BINARY_SENSORS: tuple[OvmsBinaryDescription, ...] = (
         key="door_fr", device_class=DOOR, value_fn=flag("fr_dooropen")
     ),
     OvmsBinaryDescription(key="trunk", device_class=DOOR, value_fn=flag("tr_open")),
+    OvmsBinaryDescription(
+        key="unlocked",
+        device_class=BinarySensorDeviceClass.LOCK,
+        # Home Assistant: "an" heißt hier entriegelt
+        value_fn=inverted("carlocked"),
+    ),
+    OvmsBinaryDescription(
+        key="handbrake",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=flag("handbrake"),
+    ),
     OvmsBinaryDescription(
         key="gps_fix",
         entity_category=EntityCategory.DIAGNOSTIC,

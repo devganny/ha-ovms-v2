@@ -18,9 +18,9 @@ STATUS = {"soc": "66.0", "units": "K", "idealrange": "72", "estimatedrange": "53
   "fl_dooropen": 0, "fr_dooropen": 2, "tr_open": 0, "charging": 0, "caron": 0,
   "pilotpresent": 0, "carawake": 0, "charging_12v": 0, "temperature_battery": "4",
   "temperature_ambient": "5.2", "temperature_cabin": "0", "odometer": "94090",
-  "vehicle12v": "12.1", "m_msgtime_d": "2026-12-24 13:25:00"}
+  "vehicle12v": "12.1", "carlocked": 8, "handbrake": 64, "parkingtimer": "7200", "m_msgtime_d": "2026-12-24 13:25:00"}
 CHARGE = {**STATUS, "chargepower": "0", "chargekwh": "35", "charge_etr_full": "-1",
-  "battvoltage": "362.5", "batt_current": "0"}
+  "battvoltage": "362.5", "batt_capacity": "9.5", "idealrange_max": "80", "cac100": "30.02", "batt_current": "0"}
 TPMS = {"fl_pressure_kpa": "0", "fr_pressure_kpa": "231", "rl_pressure_kpa": "250", "rr_pressure_kpa": "250"}
 LOC = {"latitude": "50.123456", "longitude": "10.654321", "gpslock": "1", "m_msgtime_l": "2026-12-24 13:10:00"}
 
@@ -61,7 +61,7 @@ async def test_werte(hass, aioclient_mock):
     e = await setup(hass)
     assert e.state is ConfigEntryState.LOADED
     for key, value in {"soc": 66, "range_estimated": 53, "range_ideal": 72, "odometer": 9409,
-                       "battery_12v": 12.1, "charge_energy": 3.5, "battery_health": 94, "tyre_fr": 2.31}.items():
+                       "battery_12v": 12.1, "charge_energy": 3.5, "battery_health": 94, "battery_capacity": 9.5, "range_max": 80, "parking_time": 2, "tyre_fr": 2.31}.items():
         assert float(state(hass, "sensor", key).state) == pytest.approx(value), key
     assert state(hass, "sensor", "odometer").attributes["unit_of_measurement"] == "km"
     assert state(hass, "sensor", "charge_state").state == "stopped"
@@ -70,6 +70,8 @@ async def test_werte(hass, aioclient_mock):
     assert state(hass, "sensor", "charge_time_full").state == "unknown"
     assert state(hass, "binary_sensor", "connected").state == "on"
     assert state(hass, "binary_sensor", "door_fl").state == "off"
+    assert state(hass, "binary_sensor", "unlocked").state == "off"
+    assert state(hass, "binary_sensor", "handbrake").state == "on"
     assert state(hass, "binary_sensor", "door_fr").state == "on"
     assert state(hass, "device_tracker", "location").attributes["latitude"] == 50.123456
     assert float(state(hass, "sensor", "latitude").state) == 50.123456
@@ -89,6 +91,7 @@ async def test_offline_und_leer(hass, aioclient_mock):
     assert state(hass, "binary_sensor", "connected").state == "off"
     for k in ("soc", "odometer", "charge_state", "last_message", "tyre_fr"):
         assert state(hass, "sensor", k).state == "unknown"
+    assert state(hass, "binary_sensor", "unlocked").state == "unknown"
 
 
 async def test_meilen(hass, aioclient_mock):
@@ -215,7 +218,7 @@ async def test_keine_position(hass, aioclient_mock, loc):
 async def test_kachel_wird_ausgeliefert(hass, aioclient_mock, hass_client_no_auth):
     server(aioclient_mock)
     await setup(hass)
-    assert "/ovms_v2/ovms-v2-card.js?v=1.2.1" in hass.data["frontend_extra_module_url"]
+    assert "/ovms_v2/ovms-v2-card.js?v=1.3.0" in hass.data["frontend_extra_module_url"]
     client = await hass_client_no_auth()
-    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.2.1")
+    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.3.0")
     assert response.status == 200 and "ovms-v2-card" in await response.text()
