@@ -79,6 +79,11 @@ BINARY_SENSORS: tuple[OvmsBinaryDescription, ...] = (
         value_fn=flag("caron"),
     ),
     OvmsBinaryDescription(
+        key="climate_active",
+        device_class=BinarySensorDeviceClass.RUNNING,
+        value_fn=lambda d: d.climate_active,
+    ),
+    OvmsBinaryDescription(
         key="door_fl", device_class=DOOR, value_fn=flag("fl_dooropen")
     ),
     OvmsBinaryDescription(

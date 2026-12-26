@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 import logging
 import re
@@ -24,6 +24,7 @@ from .api import (
     OvmsError,
 )
 from .const import (
+    CLIMATE_SCAN_INTERVAL,
     CONF_VEHICLE_ID,
     CONF_VEHICLE_PASSWORD,
     DEFAULT_SCAN_INTERVAL,
@@ -55,6 +56,7 @@ class OvmsData:
     tpms: dict[str, Any] = field(default_factory=dict)
     location: dict[str, Any] = field(default_factory=dict)
     network: dict[str, Any] = field(default_factory=dict)
+    climate_until: datetime | None = None
 
     @property
     def miles(self) -> bool:
@@ -85,6 +87,20 @@ class OvmsData:
         ist und Befehle beantwortet. Allein ist das Feld kein Beleg für offline.
         """
         return self.connected or self.reporting
+
+    @property
+    def climate_active(self) -> bool | None:
+        """Klimatisierung läuft laut frischer Meldung des Moduls."""
+        hvac = self.network.get("hvac")
+        return None if hvac is None else bool(hvac) and self.reporting
+
+    @property
+    def climate_end(self) -> datetime | None:
+        """Voraussichtliches Ende; nur bekannt, wenn von hier gestartet."""
+        end = self.climate_until
+        if end is None or not self.climate_active or end <= dt_util.utcnow():
+            return None
+        return end
 
     @property
     def network_mode(self) -> str | None:
@@ -139,14 +155,15 @@ class OvmsCoordinator(DataUpdateCoordinator[OvmsData]):
     def __init__(
         self, hass: HomeAssistant, entry: OvmsConfigEntry, client: OvmsClient
     ) -> None:
+        self._normal_interval = timedelta(
+            seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        )
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} {entry.data[CONF_VEHICLE_ID]}",
-            update_interval=timedelta(
-                seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-            ),
+            update_interval=self._normal_interval,
         )
         self.client = client
         self.vehicle_id: str = entry.data[CONF_VEHICLE_ID]
@@ -184,7 +201,30 @@ class OvmsCoordinator(DataUpdateCoordinator[OvmsData]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except OvmsError as err:
             raise UpdateFailed(str(err)) from err
-        return OvmsData(connected, values, tpms, location, network)
+        data = OvmsData(
+            connected, values, tpms, location, network, previous.climate_until
+        )
+        self.update_interval = (
+            min(CLIMATE_SCAN_INTERVAL, self._normal_interval)
+            if data.climate_active
+            else self._normal_interval
+        )
+        return data
+
+    @callback
+    def climate_started(self, minutes: int | None) -> None:
+        """Start sofort anzeigen: Das Modul bestätigt erst, wenn sie läuft."""
+        until = self.data.climate_until
+        if minutes is not None:
+            until = dt_util.utcnow() + timedelta(minutes=minutes)
+        self.update_interval = min(CLIMATE_SCAN_INTERVAL, self._normal_interval)
+        self.async_set_updated_data(
+            replace(
+                self.data,
+                network={**self.data.network, "hvac": 1},
+                climate_until=until,
+            )
+        )
 
     async def async_send_command(self, command: str, expect: str) -> None:
         """Befehl genau einmal senden, nie automatisch wiederholen."""

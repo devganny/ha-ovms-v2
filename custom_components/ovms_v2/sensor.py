@@ -9,6 +9,7 @@ import math
 from typing import Any
 
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
@@ -274,6 +275,11 @@ SENSORS: tuple[OvmsSensorDescription, ...] = (
         value_fn=lambda d: d.position_time,
     ),
     OvmsSensorDescription(
+        key="climate_end",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda d: d.climate_end,
+    ),
+    OvmsSensorDescription(
         key="last_message",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -307,7 +313,10 @@ async def async_setup_entry(
 ) -> None:
     """Sensoren anlegen."""
     async_add_entities(
-        OvmsSensor(entry.runtime_data, description) for description in SENSORS
+        (OvmsLastValueSensor if description.key == "odometer" else OvmsSensor)(
+            entry.runtime_data, description
+        )
+        for description in SENSORS
     )
 
 
@@ -334,3 +343,30 @@ class OvmsSensor(OvmsEntity, SensorEntity):
     def native_value(self) -> float | str | datetime | None:
         """Aktueller Wert."""
         return self.entity_description.value_fn(self.coordinator.data)
+
+
+class OvmsLastValueSensor(OvmsSensor, RestoreSensor):
+    """Kilometerstand: bleibt stehen, wenn das Modul keinen Wert kennt.
+
+    Nach einem Neustart sendet das Modul 0, bis das Auto wieder eingeschaltet war.
+    """
+
+    _last: float | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Letzten Wert von vor dem Neustart übernehmen."""
+        await super().async_added_to_hass()
+        if data := await self.async_get_last_sensor_data():
+            if (
+                isinstance(data.native_value, (int, float))
+                and data.native_unit_of_measurement == self.native_unit_of_measurement
+            ):
+                self._last = float(data.native_value)
+
+    @property
+    def native_value(self) -> float | str | datetime | None:
+        """Aktueller Wert, sonst der letzte bekannte."""
+        value = super().native_value
+        if isinstance(value, float):
+            self._last = value
+        return self._last

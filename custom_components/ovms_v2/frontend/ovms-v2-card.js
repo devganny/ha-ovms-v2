@@ -11,7 +11,7 @@
       home: "Zuhause", away: "Unterwegs", noPlace: "Unbekannt", oldPlace: "ohne GPS, evtl. veraltet",
       parked: "Geparkt", locked: "verriegelt", unlocked: "nicht verriegelt", driving: "Zündung an", charging: "Lädt", plugged: "Ladekabel steckt",
       full: (t) => `voll in ${t}`, open: "Offen:", left: "Tür links", right: "Tür rechts", trunk: "Heckklappe",
-      climate: "Vorklimatisieren", minutes: "min",
+      climate: "Vorklimatisieren", climateOn: "Klimatisierung läuft", climateLeft: (r) => `Klima läuft noch ${r}`, minutes: "min",
       sending: "Wird gesendet. Das kann bis zu einer Minute dauern.",
       started: (m) => `Vorklimatisierung gestartet, ${m} Minuten.`,
       failed: "Nicht gestartet:", lowSoc: `Erst ab ${MIN_CLIMATE_SOC} % Akkustand möglich.`,
@@ -40,7 +40,7 @@
       home: "Home", away: "Away", noPlace: "Unknown", oldPlace: "no GPS, may be outdated",
       parked: "Parked", locked: "locked", unlocked: "not locked", driving: "Ignition on", charging: "Charging", plugged: "Cable plugged in",
       full: (t) => `full in ${t}`, open: "Open:", left: "left door", right: "right door", trunk: "tailgate",
-      climate: "Precondition", minutes: "min",
+      climate: "Precondition", climateOn: "Climate is running", climateLeft: (r) => `Climate on, ${r} left`, minutes: "min",
       sending: "Sending. This can take up to a minute.",
       started: (m) => `Preconditioning started, ${m} minutes.`,
       failed: "Not started:", lowSoc: `Needs at least ${MIN_CLIMATE_SOC} % charge.`,
@@ -192,6 +192,8 @@
     .climate { border-top: 1px solid var(--line); margin: 0 20px; padding: 14px 0 16px; }
     .climate .row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
     .climate .title { font-size: 15px; font-weight: 500; display: flex; align-items: baseline; gap: 10px; }
+    .airing .climate .title ha-icon { color: var(--ok); animation: spin 1.6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .times { display: flex; flex: 1 1 260px; border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); border-radius: 8px; overflow: hidden; }
     .times button { flex: 1; min-width: 64px; min-height: 44px; padding: 0 12px; text-align: center; font-size: 15px; font-weight: 500; }
     .times button + button { border-left: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); }
@@ -209,7 +211,7 @@
       .times { flex: 0 1 300px; }
       .big { font-size: 50px; } .big.second { font-size: 32px; }
     }
-    @media (prefers-reduced-motion: reduce) { .fill { transition: none; animation: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .fill { transition: none; animation: none !important; } .airing .climate .title ha-icon { animation: none; } }
   `;
 
   // Neutraler Kleinwagen als Platzhalter, bis ein Foto gewählt ist.
@@ -311,7 +313,7 @@
     }
 
     connectedCallback() { this._timer = setInterval(() => this._render(), 30000); this._render(); }
-    disconnectedCallback() { clearInterval(this._timer); }
+    disconnectedCallback() { clearInterval(this._timer); clearTimeout(this._tick); }
     getCardSize() { return 8 + (this._config?.show_map ? 4 : 0) + (this._config?.show_connection ? 4 : 0); }
     getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
 
@@ -529,6 +531,25 @@
       return `${Math.floor(minutes / 1440)} ${t.days}`;
     }
 
+    // Restzeit als m:ss; leer, wenn das Ende nicht bekannt ist
+    _climateLeft() {
+      const state = this._state("climate_end");
+      const end = Date.parse(state?.state);
+      if (Number.isNaN(end)) return "";
+      // Geht die Uhr des Geräts falsch, nie mehr als die gestartete Dauer zeigen
+      const seconds = Math.ceil(Math.min(end - Date.now(), end - Date.parse(state.last_changed) || Infinity) / 1000);
+      return seconds > 0 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "";
+    }
+
+    _climateTitle(airing) {
+      const t = words(this._hass), left = airing ? this._climateLeft() : "";
+      const title = left ? t.climateLeft(left) : airing ? t.climateOn : t.climate;
+      const el = this._$(".climate .title span");
+      if (el.textContent !== title) el.textContent = title;
+      clearTimeout(this._tick);
+      if (left && this.isConnected) this._tick = setTimeout(() => this._climateTitle(true), 1000 - (Date.now() % 1000));
+    }
+
     async _climate(minutes) {
       const entity_id = this._ids[`climate_${minutes}`];
       if (!entity_id || this._busy) return;
@@ -563,6 +584,9 @@
       card.classList.toggle("dark", !!this._hass.themes?.darkMode);
       card.classList.toggle("off", !online);
       card.classList.toggle("charging", online && this._on("charging"));
+
+      const airing = online && this._on("climate_active");
+      card.classList.toggle("airing", airing);
 
       const device = this._hass.devices?.[c.device];
       text("h2", c.name || device?.name_by_user || device?.name || "OVMS");
@@ -647,7 +671,7 @@
       this._connection(online, t);
 
       $(".climate").hidden = !c.show_climate || !this._ids.climate_5;
-      text(".climate .title span", t.climate);
+      this._climateTitle(airing);
       const blocked = !online ? t.offlineClimate : soc !== null && soc < MIN_CLIMATE_SOC ? t.lowSoc : "";
       for (const button of $(".times").children) {
         const minutes = Number(button.dataset.minutes);

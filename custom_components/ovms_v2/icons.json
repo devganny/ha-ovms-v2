@@ -54,6 +54,9 @@
       },
       "network_provider": {
         "default": "mdi:radio-tower"
+      },
+      "climate_end": {
+        "default": "mdi:fan-clock"
       }
     },
     "binary_sensor": {
@@ -76,6 +79,12 @@
         "default": "mdi:upload-off",
         "state": {
           "on": "mdi:upload"
+        }
+      },
+      "climate_active": {
+        "default": "mdi:fan-off",
+        "state": {
+          "on": "mdi:fan"
         }
       }
     },

@@ -3,10 +3,12 @@ from datetime import timedelta
 
 import aiohttp
 import pytest
+from homeassistant.util import dt as dt_util
+from homeassistant.core import State
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_restore_cache_with_extra_data
 
 from custom_components.ovms_v2.const import API_BASE, COMMAND_URL, DOMAIN
 from custom_components.ovms_v2.diagnostics import async_get_config_entry_diagnostics
@@ -218,9 +220,9 @@ async def test_keine_position(hass, aioclient_mock, loc):
 async def test_kachel_wird_ausgeliefert(hass, aioclient_mock, hass_client_no_auth):
     server(aioclient_mock)
     await setup(hass)
-    assert "/ovms_v2/ovms-v2-card.js?v=1.7.4" in hass.data["frontend_extra_module_url"]
+    assert "/ovms_v2/ovms-v2-card.js?v=1.7.5" in hass.data["frontend_extra_module_url"]
     client = await hass_client_no_auth()
-    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.7.4")
+    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.7.5")
     assert response.status == 200 and "ovms-v2-row-card" in await response.text()
 
 
@@ -263,3 +265,70 @@ async def test_netz(hass, aioclient_mock, body, expected):
     assert tuple(state(hass, "sensor", k).state for k in ("network_mode", "network_provider", "signal")) == expected
     diagnose = str(await async_get_config_entry_diagnostics(hass, e))
     assert "WGEHEIM" not in diagnose and "Telekom" not in diagnose
+
+
+async def test_kilometerstand_bleibt_stehen(hass, aioclient_mock):
+    server(aioclient_mock)
+    e = await setup(hass)
+    aioclient_mock.clear_requests()
+    leer = {"odometer": "0"}
+    server(aioclient_mock, **{f"status/{VID}": STATUS | leer, f"charge/{VID}": CHARGE | leer})
+    await e.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert float(state(hass, "sensor", "odometer").state) == 9409
+
+
+async def test_kilometerstand_nach_neustart(hass, aioclient_mock):
+    entity_id = er.async_get(hass).async_get_or_create("sensor", DOMAIN, f"{USER}_{VID}_odometer").entity_id
+    mock_restore_cache_with_extra_data(hass, [(State(entity_id, "9409"),
+        {"native_value": 9409.0, "native_unit_of_measurement": "km"})])
+    leer = {"odometer": "0"}
+    server(aioclient_mock, **{f"status/{VID}": STATUS | leer, f"charge/{VID}": CHARGE | leer})
+    await setup(hass)
+    assert float(state(hass, "sensor", "odometer").state) == 9409
+
+
+def umgebung(doors5):
+    return {"m_code": "D", "m_paranoid": 0, "m_msg": f"64,8,4,0,0,8,0,94090,0,60,5,2,1,1,12.5,0,12.6,{doors5},0,0,0"}
+
+
+async def test_klimatisierung_laeuft(hass, aioclient_mock):
+    frisch = {"m_msgtime_s": dt_util.utcnow().strftime("%Y-%m-%d %H:%M:%S")}
+    basis = {f"status/{VID}": STATUS | frisch, f"charge/{VID}": CHARGE | frisch}
+    server(aioclient_mock, **basis, **{f"protocol/{VID}": [umgebung(0x90)]})
+    e = await setup(hass)
+    assert state(hass, "binary_sensor", "climate_active").state == "on"
+    assert e.runtime_data.update_interval.total_seconds() == 60
+    for body, expected in (([umgebung(0x10)], "off"), ([], "unknown")):
+        aioclient_mock.clear_requests()
+        server(aioclient_mock, **basis, **{f"protocol/{VID}": body})
+        await e.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        assert state(hass, "binary_sensor", "climate_active").state == expected
+        assert e.runtime_data.update_interval.total_seconds() == 300
+
+
+async def test_klimatisierung_alte_meldung(hass, aioclient_mock):
+    alt = {"m_msgtime_s": "2026-01-01 00:00:00", "m_msgtime_d": "2026-01-01 00:00:00"}
+    server(aioclient_mock, **{f"status/{VID}": STATUS | alt, f"charge/{VID}": CHARGE | alt, f"protocol/{VID}": [umgebung(0x80)]})
+    await setup(hass)
+    assert state(hass, "binary_sensor", "climate_active").state == "off"
+
+
+async def test_klima_restzeit(hass, aioclient_mock):
+    frisch = {"m_msgtime_s": dt_util.utcnow().strftime("%Y-%m-%d %H:%M:%S")}
+    basis = {f"status/{VID}": STATUS | frisch, f"charge/{VID}": CHARGE | frisch}
+    server(aioclient_mock, **basis, **{f"protocol/{VID}": [umgebung(0)]})
+    e = await setup(hass)
+    assert state(hass, "sensor", "climate_end").state == "unknown"
+    aioclient_mock.post(COMMAND_URL, text="Homelink #2 activated\n")
+    await press(hass)
+    assert state(hass, "binary_sensor", "climate_active").state == "on"
+    ende = state(hass, "sensor", "climate_end").state
+    assert 590 < (dt_util.parse_datetime(ende) - dt_util.utcnow()).total_seconds() <= 600
+    await press(hass)  # läuft schon: Ende bleibt
+    assert state(hass, "sensor", "climate_end").state == ende
+    await e.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, "binary_sensor", "climate_active").state == "off"
+    assert state(hass, "sensor", "climate_end").state == "unknown"

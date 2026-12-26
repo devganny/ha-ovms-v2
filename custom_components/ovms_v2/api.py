@@ -98,28 +98,37 @@ class OvmsClient:
         return result
 
     async def network(self, vehicle_id: str) -> dict[str, Any]:
-        """Mobilfunkdaten aus der letzten Firmware-Meldung (Typ F) des Moduls.
+        """Mobilfunkdaten (Typ F) und Klimazustand (Typ D) aus den Rohmeldungen.
 
-        Die Meldung enthält auch die Fahrgestellnummer; sie wird hier verworfen.
+        Typ F enthält auch die Fahrgestellnummer; sie wird hier verworfen.
         """
         result = await self._get("protocol", vehicle_id)
         if not isinstance(result, list):
             raise OvmsConnectionError("Unerwartete Antwort für protocol")
+        data: dict[str, Any] = {}
         for row in result:
-            if not isinstance(row, dict) or row.get("m_code") != "F":
+            if not isinstance(row, dict) or row.get("m_paranoid") not in (None, 0, "0"):
                 continue
-            if row.get("m_paranoid") not in (None, 0, "0"):
-                break
+            if row.get("m_code") == "D" and "hvac" not in data:
+                # Feld 18 (Türen 5), Bit 7: Klimatisierung läuft. Dexters
+                # aufbereitete Daten enthalten dieses Bit nicht.
+                try:
+                    doors5 = int(str(row.get("m_msg") or "").split(",")[17])
+                except (IndexError, ValueError):
+                    continue
+                data["hvac"] = int(bool(doors5 & 0x80))
+            if row.get("m_code") != "F" or "csq" in data:
+                continue
             fields = str(row.get("m_msg") or "").split(",")
             fields += [""] * (11 - len(fields))
-            return {
+            data |= {
                 "csq": fields[2].strip(),
                 "provider": fields[5].strip(),
                 "mode": fields[9].strip(),
                 "type": fields[10].strip(),
                 "m_msgtime_f": row.get("m_msgtime"),
             }
-        return {}
+        return data
 
     async def command(
         self, vehicle_id: str, vehicle_password: str, command: str, expect: str

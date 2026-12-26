@@ -157,6 +157,9 @@
       },
       "signal": {
         "name": "Signalstärke"
+      },
+      "climate_end": {
+        "name": "Klimatisierung Ende"
       }
     },
     "binary_sensor": {
@@ -198,6 +201,9 @@
       },
       "reporting": {
         "name": "Sendet Daten"
+      },
+      "climate_active": {
+        "name": "Klimatisierung"
       }
     },
     "button": {

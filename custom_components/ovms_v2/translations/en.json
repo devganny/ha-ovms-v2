@@ -157,6 +157,9 @@
       },
       "signal": {
         "name": "Signal strength"
+      },
+      "climate_end": {
+        "name": "Climate end"
       }
     },
     "binary_sensor": {
@@ -198,6 +201,9 @@
       },
       "reporting": {
         "name": "Sending data"
+      },
+      "climate_active": {
+        "name": "Climate"
       }
     },
     "button": {
