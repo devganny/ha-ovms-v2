@@ -69,6 +69,12 @@ def not_negative(source: dict[str, Any], key: str) -> float | None:
     return value if value is not None and value >= 0 else None
 
 
+def magnitude(source: dict[str, Any], key: str) -> float | None:
+    """Betrag: Je nach Fahrzeug sendet das Modul die Ladeleistung negativ."""
+    value = number(source, key)
+    return abs(value) if value is not None else None
+
+
 def charge_state(data: OvmsData) -> str | None:
     """Ladezustand, unbekannte Bezeichnungen bleiben leer."""
     state = str(data.values.get("chargestate", "")).strip().lower()
@@ -146,7 +152,7 @@ SENSORS: tuple[OvmsSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        value_fn=lambda d: number(d.values, "chargepower"),
+        value_fn=lambda d: magnitude(d.values, "chargepower"),
     ),
     OvmsSensorDescription(
         key="charge_energy",

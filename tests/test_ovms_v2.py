@@ -220,9 +220,9 @@ async def test_keine_position(hass, aioclient_mock, loc):
 async def test_kachel_wird_ausgeliefert(hass, aioclient_mock, hass_client_no_auth):
     server(aioclient_mock)
     await setup(hass)
-    assert "/ovms_v2/ovms-v2-card.js?v=1.7.5" in hass.data["frontend_extra_module_url"]
+    assert "/ovms_v2/ovms-v2-card.js?v=1.7.6" in hass.data["frontend_extra_module_url"]
     client = await hass_client_no_auth()
-    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.7.5")
+    response = await client.get("/ovms_v2/ovms-v2-card.js?v=1.7.6")
     assert response.status == 200 and "ovms-v2-row-card" in await response.text()
 
 
@@ -332,3 +332,13 @@ async def test_klima_restzeit(hass, aioclient_mock):
     await hass.async_block_till_done()
     assert state(hass, "binary_sensor", "climate_active").state == "off"
     assert state(hass, "sensor", "climate_end").state == "unknown"
+
+
+def test_charge_power_is_positive() -> None:
+    """Das Modul sendet die Ladeleistung je nach Fahrzeug mit Minus."""
+    from custom_components.ovms_v2.sensor import magnitude
+
+    assert magnitude({"chargepower": "-1.37"}, "chargepower") == 1.37
+    assert magnitude({"chargepower": "1.37"}, "chargepower") == 1.37
+    assert str(magnitude({"chargepower": "-0.00"}, "chargepower")) == "0.0"
+    assert magnitude({}, "chargepower") is None
